@@ -140,7 +140,8 @@ func shouldIgnoreImageDownload(autoDownloadMedia, ignoreStatusMedia bool, chatJI
 type imageMediaExtractor func(context.Context, *whatsmeow.Client, string, whatsmeow.DownloadableMessage) (utils.ExtractedMedia, error)
 
 func handleImageMessage(ctx context.Context, evt *events.Message, client *whatsmeow.Client, extract imageMediaExtractor) {
-	if shouldIgnoreImageDownload(config.WhatsappAutoDownloadMedia, config.WhatsappIgnoreStatusMedia, evt.Info.Chat) {
+	settings := config.ActiveAutomation()
+	if shouldIgnoreImageDownload(settings.AutoDownloadMedia, settings.IgnoreStatusMedia, evt.Info.Chat) {
 		return
 	}
 	if client == nil {
@@ -157,7 +158,7 @@ func handleImageMessage(ctx context.Context, evt *events.Message, client *whatsm
 
 func handleAutoMarkRead(ctx context.Context, evt *events.Message, client *whatsmeow.Client) {
 	// Only mark read if auto-mark read is enabled and message is incoming
-	if !config.WhatsappAutoMarkRead || evt.Info.IsFromMe {
+	if !config.ActiveAutomation().AutoMarkRead || evt.Info.IsFromMe {
 		return
 	}
 

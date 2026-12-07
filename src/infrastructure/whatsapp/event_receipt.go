@@ -106,7 +106,7 @@ func forwardReceiptToWebhook(ctx context.Context, evt *events.Receipt, deviceID 
 // only the device where the chat was opened or the media was played sends them.
 // read-self passes only from the account's own devices.
 func shouldForwardReceipt(evt *events.Receipt) bool {
-	if config.WhatsappWebhookAllDeviceReceipts || evt.Sender.Device == 0 {
+	if config.ActiveAutomation().WebhookAllDeviceReceipts || evt.Sender.Device == 0 {
 		return true
 	}
 	switch evt.Type {

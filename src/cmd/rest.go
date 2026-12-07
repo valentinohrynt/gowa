@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -29,7 +30,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// rootCmd represents the base command when called without any subcommands
+var operatorAutomation *config.AutomationStore
+
+// restCmd serves REST and MCP.
 var restCmd = &cobra.Command{
 	Use:   "rest",
 	Short: "Send whatsapp API over http",
@@ -186,6 +189,9 @@ func restServer(_ *cobra.Command, _ []string) {
 
 	// App info (version, limits) for standalone UIs; no device required
 	rest.InitRestAppInfo(apiGroup)
+	if len(accounts) > 0 && operatorAutomation != nil {
+		rest.InitRestAutomation(apiGroup, operatorAutomation)
+	}
 
 	// MCP endpoint — same usecase instances as REST, so both surfaces share
 	// one whatsmeow session. With OAuth disabled it keeps the existing global
@@ -290,6 +296,24 @@ func registerUIRoute(apiGroup fiber.Router, ctx context.Context) {
 			})
 		})
 		return
+	}
+
+	if file := os.Getenv("APP_UI_LOCAL_FILE"); file != "" {
+		content, err := os.ReadFile(file)
+		if err == nil && len(content) > 0 {
+			etag := fmt.Sprintf("\"%x\"", sha256.Sum256(content))
+			apiGroup.Get("/", func(c fiber.Ctx) error {
+				c.Set(fiber.HeaderCacheControl, "no-cache")
+				c.Set(fiber.HeaderETag, etag)
+				if c.Get(fiber.HeaderIfNoneMatch) == etag {
+					return c.SendStatus(fiber.StatusNotModified)
+				}
+				c.Type("html")
+				return c.Send(content)
+			})
+			return
+		}
+		logrus.WithError(err).Warn("Could not load the bundled dashboard; using the release dashboard")
 	}
 
 	uiManager := uiasset.New(uiasset.Config{

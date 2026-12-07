@@ -1439,7 +1439,7 @@ func ValidateJidWithLogin(client *whatsmeow.Client, jid string) (types.JID, erro
 		return parsedJID, nil
 	}
 
-	if config.WhatsappAccountValidation {
+	if config.ActiveAutomation().AccountValidation {
 		resolved, onWhatsapp, err := ResolveOnWhatsapp(client, parsedJID)
 		if err != nil {
 			return types.JID{}, err

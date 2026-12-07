@@ -32,7 +32,7 @@ type restSendMirrorKey struct{}
 // pins the sending session before the WhatsApp call. Agent replies and
 // scheduled dispatches use the same send service with their own context.
 func ContextForChatwootRESTSend(ctx context.Context, device *DeviceInstance) context.Context {
-	if config.ChatwootForwardRESTSends && config.ChatwootEnabled && device != nil && ChatwootReceivesMessages() {
+	if config.ActiveAutomation().ChatwootForwardRESTSends && config.ChatwootEnabled && device != nil && ChatwootReceivesMessages() {
 		if sender := device.eventDevice(device.GetClient()); sender != nil && sender.JID() != "" {
 			return context.WithValue(ContextWithDevice(ctx, sender), restSendMirrorKey{}, sender)
 		}

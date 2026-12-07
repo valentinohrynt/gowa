@@ -462,6 +462,146 @@ paths:
                 $ref: '#/components/schemas/ErrorInternalServer'
 
   # Device Management API (v8)
+  /app/automation:
+    get:
+      operationId: getAutomation
+      tags: [app]
+      summary: Read WhatsApp automation settings
+      description: Requires configured application Basic Auth. Shows saved and active settings for this server.
+      responses:
+        '200':
+          description: Saved and active settings
+    patch:
+      operationId: patchAutomation
+      tags: [app]
+      summary: Update WhatsApp automation settings
+      description: Updates only supplied fields. A null field restores its deployment default. Presence pulse, full history pairing settings, and Chatwoot and MCP enablement apply after a server restart.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              auto_mark_read: true
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                auto_mark_read:
+                  type: boolean
+                  nullable: true
+                auto_reply:
+                  type: string
+                  nullable: true
+                auto_reject_call:
+                  type: boolean
+                  nullable: true
+                auto_download_media:
+                  type: boolean
+                  nullable: true
+                ignore_status_media:
+                  type: boolean
+                  nullable: true
+                account_validation:
+                  type: boolean
+                  nullable: true
+                presence_on_connect:
+                  type: string
+                  nullable: true
+                  enum: [available, unavailable, none]
+                webhook_all_device_receipts:
+                  type: boolean
+                  nullable: true
+                webhook_device_merge_global:
+                  type: boolean
+                  nullable: true
+                presence_pulse_enabled:
+                  type: boolean
+                  nullable: true
+                presence_pulse_interval:
+                  type: string
+                  nullable: true
+                presence_pulse_duration:
+                  type: string
+                  nullable: true
+                full_history_sync:
+                  type: boolean
+                  nullable: true
+                full_history_days:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 4294967295
+                full_history_size_mb:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 4294967295
+                chatwoot_enabled:
+                  type: boolean
+                  nullable: true
+                mcp_enabled:
+                  type: boolean
+                  nullable: true
+                chatwoot_forward_rest_sends:
+                  type: boolean
+                  nullable: true
+                chatwoot_forward_edits:
+                  type: boolean
+                  nullable: true
+                chatwoot_forward_deletes:
+                  type: boolean
+                  nullable: true
+                chatwoot_message_read:
+                  type: boolean
+                  nullable: true
+                chatwoot_message_delete:
+                  type: boolean
+                  nullable: true
+                chatwoot_revoke_on_delete:
+                  type: boolean
+                  nullable: true
+                chatwoot_sign_msg:
+                  type: boolean
+                  nullable: true
+                chatwoot_sign_delimiter:
+                  type: string
+                  nullable: true
+                chatwoot_reopen_conversation:
+                  type: boolean
+                  nullable: true
+                chatwoot_conversation_pending:
+                  type: boolean
+                  nullable: true
+                chatwoot_events:
+                  type: string
+                  nullable: true
+                chatwoot_ignore_jids:
+                  type: string
+                  nullable: true
+                webhook_events:
+                  type: string
+                  nullable: true
+                webhook_ignore_jids:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Saved and active settings
+        '400':
+          description: Invalid settings
+        '500':
+          description: Settings could not be persisted
+    delete:
+      operationId: resetAutomation
+      tags: [app]
+      summary: Restore deployment automation defaults
+      description: Clears all dashboard overrides. Startup settings take effect after a server restart.
+      responses:
+        '200':
+          description: Saved and active settings
+
+
   /devices:
     get:
       operationId: listDevices

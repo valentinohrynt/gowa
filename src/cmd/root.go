@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -823,6 +824,11 @@ func initApp() {
 	err := utils.CreateFolder(config.PathQrCode, config.PathSendItems, config.PathStorages, config.PathMedia, config.PathUICache)
 	if err != nil {
 		logrus.Errorln(err)
+	}
+
+	operatorAutomation, err = config.InitAutomation(filepath.Join(config.PathStorages, "automation.json"))
+	if err != nil {
+		logrus.WithError(err).Warn("Could not load dashboard automation settings; using deployment configuration")
 	}
 
 	ctx := context.Background()

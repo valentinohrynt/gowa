@@ -7,4 +7,8 @@
 .env.development
 .env.test
 .env.production
+dashboard/.upstream
+dashboard/.prepare-*
+storages
+statics
 # Keep docker/ in context so the image can COPY entrypoint.sh (see docker/golang.Dockerfile).

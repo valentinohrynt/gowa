@@ -52,9 +52,9 @@ func NewChatwootHandler(
 // separator; callers must not send an empty text.
 func composeOutgoingText(payload chatwoot.WebhookPayload) string {
 	text := utils.ChatwootToWhatsAppMarkdown(payload.Content)
-	if config.ChatwootSignMsg && text != "" {
+	if config.ActiveAutomation().ChatwootSignMsg && text != "" {
 		if agent := strings.TrimSpace(payload.Sender.Name); agent != "" {
-			delimiter := strings.ReplaceAll(config.ChatwootSignDelimiter, "\\n", "\n")
+			delimiter := strings.ReplaceAll(config.ActiveAutomation().ChatwootSignDelimiter, "\\n", "\n")
 			text = "*" + agent + "*" + delimiter + text
 		}
 	}
@@ -724,7 +724,7 @@ func (h *ChatwootHandler) chatwootReplyMessageID(payload chatwoot.WebhookPayload
 }
 
 func (h *ChatwootHandler) handleDeletedChatwootMessage(c fiber.Ctx, payload chatwoot.WebhookPayload, forced *chatwootWebhookRoute) error {
-	if !config.ChatwootMessageDelete && !config.ChatwootRevokeOnDelete {
+	if !config.ActiveAutomation().ChatwootMessageDelete && !config.ActiveAutomation().ChatwootRevokeOnDelete {
 		return c.SendStatus(fiber.StatusOK)
 	}
 	if h.MessageUsecase == nil || h.ChatStorageRepo == nil || h.DeviceManager == nil {
@@ -843,7 +843,7 @@ func (h *ChatwootHandler) storeChatwootOutboundLink(route chatwootWebhookRoute, 
 }
 
 func (h *ChatwootHandler) markLatestInboundAsRead(c fiber.Ctx, deviceID, chatJID string) {
-	if !config.ChatwootMessageRead || h.MessageUsecase == nil || h.ChatStorageRepo == nil || chatJID == "" {
+	if !config.ActiveAutomation().ChatwootMessageRead || h.MessageUsecase == nil || h.ChatStorageRepo == nil || chatJID == "" {
 		return
 	}
 

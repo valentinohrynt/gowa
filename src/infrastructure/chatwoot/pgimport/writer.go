@@ -150,7 +150,7 @@ func (i *Importer) ImportChat(ctx context.Context, req ImportChatRequest) (*Impo
 		// Reopen only now, once something was actually added. A replay whose
 		// every row hit the idempotency probe reaches neither this branch nor
 		// the reopen, so a thread the agent resolved stays resolved.
-		if config.ChatwootReopenConversation && wasResolved {
+		if config.ActiveAutomation().ChatwootReopenConversation && wasResolved {
 			if err := i.reopenConversation(ctx, tx, convID); err != nil {
 				_ = tx.Rollback()
 				return res, fmt.Errorf("pgimport: %w", err)
@@ -298,7 +298,7 @@ func (i *Importer) upsertContactInbox(ctx context.Context, tx *sql.Tx, contactID
 // CHATWOOT_CONVERSATION_PENDING setting consistently: `pending` (the unassigned
 // queue) when enabled, otherwise `open` (the agent's active queue).
 func conversationStatusForNew() int {
-	if config.ChatwootConversationPending {
+	if config.ActiveAutomation().ChatwootConversationPending {
 		return conversationStatusPending
 	}
 	return conversationStatusOpen

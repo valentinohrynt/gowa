@@ -1,3 +1,13 @@
+FROM node:22-alpine AS dashboard
+RUN apk add --no-cache git
+WORKDIR /build
+COPY dashboard/ ./dashboard/
+RUN node dashboard/prepare.mjs
+WORKDIR /build/dashboard/.upstream
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY docs/openapi.yaml /build/docs/openapi.yaml
+RUN npm run build
+
 ############################
 # STEP 1 build executable binary
 ############################
@@ -31,6 +41,8 @@ WORKDIR /app
 
 # Copy compiled from builder.
 COPY --from=builder /app/whatsapp /app/whatsapp
+COPY --from=dashboard /build/dashboard/.upstream/dist/index.html /app/gowa-ui.html
+ENV APP_UI_LOCAL_FILE=/app/gowa-ui.html
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && chown -R gowauser:gowa /app
 

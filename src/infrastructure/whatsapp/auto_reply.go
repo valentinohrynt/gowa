@@ -15,7 +15,8 @@ import (
 )
 
 func handleAutoReply(ctx context.Context, evt *events.Message, chatStorageRepo domainChatStorage.IChatStorageRepository, client *whatsmeow.Client) {
-	if config.WhatsappAutoReplyMessage == "" {
+	reply := config.ActiveAutomation().AutoReply
+	if reply == "" {
 		return
 	}
 
@@ -77,7 +78,7 @@ func handleAutoReply(ctx context.Context, evt *events.Message, chatStorageRepo d
 	response, err := client.SendMessage(
 		ctx,
 		recipientJID,
-		&waE2E.Message{Conversation: proto.String(config.WhatsappAutoReplyMessage)},
+		&waE2E.Message{Conversation: proto.String(reply)},
 	)
 
 	if err != nil {
@@ -93,12 +94,12 @@ func handleAutoReply(ctx context.Context, evt *events.Message, chatStorageRepo d
 		// Store the sent auto-reply message
 		if err := chatStorageRepo.StoreSentMessageWithContext(
 			ctx,
-			response.ID,                     // Message ID from WhatsApp response
-			senderJID,                       // Our JID as sender
-			recipientJID.String(),           // Recipient JID
-			config.WhatsappAutoReplyMessage, // Auto-reply content
-			response.Timestamp,              // Timestamp from response
-			nil,                             // text-only message, no media
+			response.ID,           // Message ID from WhatsApp response
+			senderJID,             // Our JID as sender
+			recipientJID.String(), // Recipient JID
+			reply,                 // Auto-reply content
+			response.Timestamp,    // Timestamp from response
+			nil,                   // text-only message, no media
 		); err != nil {
 			// Log storage error but don't fail the auto-reply
 			log.Errorf("Failed to store auto-reply message in chat storage: %v", err)

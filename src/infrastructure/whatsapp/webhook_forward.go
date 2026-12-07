@@ -130,7 +130,7 @@ func forwardPayloadWithWebhookConfig(ctx context.Context, payload map[string]any
 	// event, signed with the global secret and filtered by the global event
 	// whitelist, while the device URL keeps its own secret and event filter.
 	var globalURLs []string
-	if config.WhatsappWebhookDeviceMergeGlobal && webhookConfig != nil && jidAllowed &&
+	if config.ActiveAutomation().WebhookDeviceMergeGlobal && webhookConfig != nil && jidAllowed &&
 		isEventWhitelistedForDevice(eventName, nil) {
 		// Only dedup against the device URLs when the device leg is actually going to
 		// deliver. A global URL that happens to equal the device URL is still a global
@@ -319,7 +319,7 @@ func isEventWhitelistedForDevice(eventName string, deviceConfig *domainChatStora
 		}
 		return false
 	}
-	return len(config.WhatsappWebhookEvents) == 0 || isEventWhitelisted(eventName)
+	return len(config.AutomationList(config.ActiveAutomation().WhatsappWebhookEvents)) == 0 || isEventWhitelisted(eventName)
 }
 
 // shouldIgnoreWebhookJID reports whether an event should be skipped for WHATSAPP_WEBHOOK
@@ -336,7 +336,7 @@ func isEventWhitelistedForDevice(eventName string, deviceConfig *domainChatStora
 // group_jid is matched too: a group call.offer carries the group only there, with
 // from holding the caller.
 func shouldIgnoreWebhookJID(payload map[string]any) bool {
-	ignore := config.WhatsappWebhookIgnoreJids
+	ignore := config.AutomationList(config.ActiveAutomation().WhatsappWebhookIgnoreJids)
 	if len(ignore) == 0 {
 		return false
 	}
@@ -705,14 +705,14 @@ func shouldForwardEventToChatwoot(eventName string) bool {
 	case "message", "message.reaction":
 		return true
 	case "message.ack":
-		return config.ChatwootMessageRead
+		return config.ActiveAutomation().ChatwootMessageRead
 	case "message.edited":
-		return config.ChatwootForwardEdits
+		return config.ActiveAutomation().ChatwootForwardEdits
 	case "message.revoked", "message.deleted":
 		// Either feature needs the event: ChatwootForwardDeletes posts a
 		// tombstone note, ChatwootMessageDelete hard-deletes the linked Chatwoot
 		// message. They are independent and gated separately downstream.
-		return config.ChatwootForwardDeletes || config.ChatwootMessageDelete
+		return config.ActiveAutomation().ChatwootForwardDeletes || config.ActiveAutomation().ChatwootMessageDelete
 	default:
 		return false
 	}
@@ -722,9 +722,9 @@ func shouldForwardEventToChatwoot(eventName string) bool {
 // limited to other events does not starve Chatwoot; otherwise it follows
 // WHATSAPP_WEBHOOK_EVENTS.
 func isEventWhitelistedForChatwoot(eventName string) bool {
-	events := config.ChatwootEvents
+	events := config.AutomationList(config.ActiveAutomation().ChatwootEvents)
 	if len(events) == 0 {
-		events = config.WhatsappWebhookEvents
+		events = config.AutomationList(config.ActiveAutomation().WhatsappWebhookEvents)
 	}
 	if len(events) == 0 {
 		return true
@@ -1242,15 +1242,15 @@ func addChatwootIdentityAliases(payload map[string]any, chat, sender, senderAlt,
 }
 
 func chatwootPayloadExcluded(data map[string]any) bool {
-	if len(config.ChatwootIgnoreJids) == 0 || data == nil {
+	if len(config.AutomationList(config.ActiveAutomation().ChatwootIgnoreJids)) == 0 || data == nil {
 		return false
 	}
 	for i, key := range payloadIdentityKeys {
 		jid, _ := data[key].(string)
 		// Wildcards such as "@lid" apply to chat_id and from, as before the
 		// aliases were added; an alias matches exact entries only.
-		if i < 2 && utils.MatchesIgnoredJID(jid, config.ChatwootIgnoreJids) ||
-			i >= 2 && utils.MatchesIgnoredAliasJID(jid, config.ChatwootIgnoreJids) {
+		if i < 2 && utils.MatchesIgnoredJID(jid, config.AutomationList(config.ActiveAutomation().ChatwootIgnoreJids)) ||
+			i >= 2 && utils.MatchesIgnoredAliasJID(jid, config.AutomationList(config.ActiveAutomation().ChatwootIgnoreJids)) {
 			return true
 		}
 	}
@@ -1258,7 +1258,7 @@ func chatwootPayloadExcluded(data map[string]any) bool {
 }
 
 func chatwootJIDExcluded(jid string) bool {
-	return utils.MatchesIgnoredJID(jid, config.ChatwootIgnoreJids)
+	return utils.MatchesIgnoredJID(jid, config.AutomationList(config.ActiveAutomation().ChatwootIgnoreJids))
 }
 
 // MessageAuthorMatches reports whether an edit or revoke was sent by the stored
@@ -1531,7 +1531,7 @@ func syncReadReceiptsToChatwoot(cw *chatwoot.Client, deviceID string, linkRepo d
 }
 
 func deleteLinkedChatwootMessage(cw *chatwoot.Client, deviceID string, linkRepo domainChatStorage.IChatStorageRepository, configID int64, eventName string, data map[string]any) bool {
-	if !config.ChatwootMessageDelete || deviceID == "" || linkRepo == nil {
+	if !config.ActiveAutomation().ChatwootMessageDelete || deviceID == "" || linkRepo == nil {
 		return false
 	}
 	if chatwootPayloadExcluded(data) {
@@ -1760,7 +1760,7 @@ func syncPayloadToChatwoot(ctx context.Context, payload map[string]any, eventNam
 		// tombstone note that follows is a separate feature; only fall through to
 		// it when note forwarding is enabled, so ChatwootMessageDelete alone never
 		// posts a note the operator disabled.
-		if !config.ChatwootForwardDeletes {
+		if !config.ActiveAutomation().ChatwootForwardDeletes {
 			return nil
 		}
 	}
@@ -2008,7 +2008,7 @@ func buildEditDeleteChatwootContent(eventName string, data map[string]any, isGro
 
 // isEventWhitelisted checks if the given event name is in the configured whitelist
 func isEventWhitelisted(eventName string) bool {
-	return eventInList(config.WhatsappWebhookEvents, eventName)
+	return eventInList(config.AutomationList(config.ActiveAutomation().WhatsappWebhookEvents), eventName)
 }
 
 func eventInList(events []string, eventName string) bool {

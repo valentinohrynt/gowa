@@ -563,10 +563,11 @@ func (service serviceUser) SubscribePresence(ctx context.Context, request domain
 	// whatsmeow requires this client to be marked as available (online) to
 	// receive presence updates for other users. Do not override the operator's
 	// configured presence-on-connect value — surface the requirement instead.
-	if config.WhatsappPresenceOnConnect != "available" {
+	presence := config.ActiveAutomation().PresenceOnConnect
+	if presence != "available" {
 		logrus.Warnf("presence subscription: client presence-on-connect is %q; "+
 			"contact presence updates require the account to be available on connect or at runtime "+
-			"(note: marking the device available suppresses phone notifications)", config.WhatsappPresenceOnConnect)
+			"(note: marking the device available suppresses phone notifications)", presence)
 	}
 
 	response.Subscribed = true

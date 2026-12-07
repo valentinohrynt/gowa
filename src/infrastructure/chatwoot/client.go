@@ -763,7 +763,7 @@ func (c *Client) ToggleConversationStatus(conversationID int, status string) err
 // when ChatwootConversationPending is set, otherwise "open" puts it in the
 // agent's active queue.
 func conversationStatusForNew() string {
-	if config.ChatwootConversationPending {
+	if config.ActiveAutomation().ChatwootConversationPending {
 		return "pending"
 	}
 	return "open"
@@ -857,7 +857,7 @@ func (c *Client) FindOrCreateConversation(contactID int, sourceID string) (*Conv
 	// contact's most recent (resolved) conversation over spawning a new thread,
 	// so a returning customer continues their existing conversation — matching
 	// the direct-DB importer, which always reuses the latest conversation row.
-	if config.ChatwootReopenConversation {
+	if config.ActiveAutomation().ChatwootReopenConversation {
 		if latest := selectLatestConversation(items, c.InboxID, contactID); latest != nil {
 			if latest.Status == "resolved" {
 				target := conversationStatusForNew()

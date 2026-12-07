@@ -161,7 +161,7 @@ func deleteStoredMessageForMe(chatStorageRepo domainChatStorage.IChatStorageRepo
 }
 
 func resolvePresenceOnConnect() (types.Presence, bool) {
-	switch config.WhatsappPresenceOnConnect {
+	switch config.ActiveAutomation().PresenceOnConnect {
 	case "available":
 		return types.PresenceAvailable, false
 	case "none":

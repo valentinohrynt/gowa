@@ -18,7 +18,7 @@ func handleCallOffer(ctx context.Context, evt *events.CallOffer, chatStorageRepo
 
 	// Auto-reject call if configured
 	autoRejected := false
-	if config.WhatsappAutoRejectCall {
+	if config.ActiveAutomation().AutoRejectCall {
 		rejectCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
 
