@@ -1,11 +1,24 @@
-/* Desktop chrome and workspace layout for GOWA. */
+/* Desktop chrome and frosted surfaces for GOWA. */
 :root {
   --gowa-system-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --radius: 0.45rem;
-  --window-backdrop: #e7e9ed;
+  --window-backdrop: #dfe6f5;
+  --window-wallpaper:
+    radial-gradient(ellipse at 13% 7%, #d0d8ff 0%, transparent 52%),
+    radial-gradient(ellipse at 90% 23%, #e2d1ed 0%, transparent 46%),
+    radial-gradient(ellipse at 81% 100%, #b5e4ef 0%, transparent 54%),
+    linear-gradient(138deg, #c2ceeb, var(--window-backdrop) 56%, #d8ddf2);
+  --window-opacity: 58%;
+  --chrome-opacity: 66%;
+  --list-opacity: 72%;
+  --content-opacity: 87%;
+  --popover-opacity: 83%;
+  --glass-filter: blur(24px) saturate(155%);
+  --glass-edge: #ffffffb8;
+  --glass-line: #4d5e8429;
+  --window-shadow: #35486f43;
   --window-toolbar: #f4f5f7;
   --window-list: #f5f6f8;
-  --window-frame: #c8cbd1;
   --selection: #275bce;
   --selection-text: #fff;
   --background: #fff;
@@ -33,10 +46,17 @@
 }
 
 .dark {
-  --window-backdrop: #131416;
+  --window-backdrop: #161a2a;
+  --window-wallpaper:
+    radial-gradient(ellipse at 9% 4%, #3b415f 0%, transparent 51%),
+    radial-gradient(ellipse at 93% 23%, #48354f 0%, transparent 45%),
+    radial-gradient(ellipse at 86% 105%, #1e4b59 0%, transparent 54%),
+    linear-gradient(138deg, #151827, var(--window-backdrop) 56%, #222739);
+  --glass-edge: #ffffff21;
+  --glass-line: #ffffff1f;
+  --window-shadow: #03050b82;
   --window-toolbar: #25262a;
   --window-list: #212226;
-  --window-frame: #44464d;
   --selection: #315ed2;
   --selection-text: #fff;
   --background: #1b1c20;
@@ -65,6 +85,8 @@
 
 body {
   background: var(--window-backdrop);
+  background-image: var(--window-wallpaper);
+  background-attachment: fixed;
 }
 
 .gowa-desktop {
@@ -84,11 +106,15 @@ body {
   overflow: hidden;
   color: var(--foreground);
   background: var(--background);
-  border: 1px solid var(--window-frame);
-  border-radius: 13px;
+  background: color-mix(in srgb, var(--background) var(--window-opacity), transparent);
+  border: 1px solid var(--glass-line);
+  border-block-start-color: var(--glass-edge);
+  border-radius: 16px;
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   box-shadow:
-    0 24px 72px #0006,
-    0 1px 0 #ffffff0e inset;
+    0 25px 65px var(--window-shadow),
+    0 1px 0 var(--glass-edge) inset;
 }
 
 .gowa-sidebar {
@@ -96,8 +122,9 @@ body {
   flex-direction: column;
   min-block-size: 0;
   background: var(--sidebar);
+  background: color-mix(in srgb, var(--sidebar) var(--chrome-opacity), transparent);
   color: var(--sidebar-foreground);
-  border-inline-end: 1px solid var(--sidebar-border);
+  border-inline-end: 1px solid var(--glass-line);
 }
 
 .gowa-sidebar-header {
@@ -115,6 +142,7 @@ body {
   inline-size: 10px;
   block-size: 10px;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff26;
 }
 
 .gowa-window-dots span:nth-child(1) {
@@ -147,7 +175,7 @@ body {
   min-block-size: 31px;
   padding: 3px 8px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 7px;
   color: var(--sidebar-foreground);
   font-size: 13px;
   line-height: 1.25;
@@ -170,7 +198,15 @@ body {
 
 .gowa-nav-link[aria-current='page'] {
   background: var(--selection);
-  border-color: #ffffff16;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--selection) 91%, #96b0ff),
+    var(--selection)
+  );
+  border-color: #ffffff28;
+  box-shadow:
+    inset 0 1px #ffffff1c,
+    0 2px 5px #0a205930;
   color: var(--selection-text);
   font-weight: 650;
 }
@@ -211,8 +247,8 @@ body {
   justify-content: space-between;
   gap: 8px;
   padding: 0 14px;
-  background: var(--window-toolbar);
-  border-block-end: 1px solid var(--sidebar-border);
+  border-block-end: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
 }
 
 .gowa-toolbar-mobile {
@@ -237,6 +273,11 @@ body {
 
 .gowa-page [data-slot='card'] {
   --card-spacing: 14px;
+  background-color: var(--card);
+  background-color: color-mix(in srgb, var(--card) var(--content-opacity), transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 3px 14px #15234b0b;
 }
 
 .gowa-page [data-slot='card-title'] {
@@ -269,8 +310,9 @@ body {
 }
 
 .gowa-chat-index {
-  border-inline-end: 1px solid var(--sidebar-border);
+  border-inline-end: 1px solid var(--glass-line);
   background: var(--window-list);
+  background: color-mix(in srgb, var(--window-list) var(--list-opacity), transparent);
 }
 
 .gowa-chat-list-header {
@@ -283,6 +325,7 @@ body {
 .gowa-chat-reader {
   overflow: hidden;
   background: var(--background);
+  background: color-mix(in srgb, var(--background) var(--content-opacity), transparent);
 }
 
 .gowa-chat-row {
@@ -359,17 +402,52 @@ body {
 .gowa-thread-filter {
   padding: 8px 14px;
   border-block-end: 1px solid var(--border);
-  background: var(--window-toolbar);
 }
 
 .gowa-thread-composer {
   padding: 8px 14px 11px;
   border-block-start: 1px solid var(--border);
-  background: var(--window-toolbar);
 }
 
 .gowa-thread-back {
   display: none;
+}
+
+.gowa-toolbar,
+.gowa-thread-filter,
+.gowa-thread-composer {
+  background-color: var(--window-toolbar);
+  background-color: color-mix(in srgb, var(--window-toolbar) var(--chrome-opacity), transparent);
+}
+
+[data-slot='dropdown-menu-content'],
+[data-slot='popover-content'],
+[data-slot='select-content'],
+[data-slot='sheet-content'],
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  background-color: var(--popover);
+  background-color: color-mix(in srgb, var(--popover) var(--popover-opacity), transparent);
+  border-color: var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --window-opacity: 100%;
+    --chrome-opacity: 100%;
+    --list-opacity: 100%;
+    --content-opacity: 100%;
+    --popover-opacity: 100%;
+    --glass-filter: none;
+    --glass-line: var(--border);
+    --glass-edge: var(--input);
+  }
+
+  body {
+    background-image: none;
+  }
 }
 
 @media (max-width: 1000px) {
