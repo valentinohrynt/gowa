@@ -65,17 +65,46 @@ index d145c96..33aada0 100644
        <Route path="*" element={<Navigate to="/" replace />} />
      </Routes>
 diff --git a/src/components/layout/app-shell.tsx b/src/components/layout/app-shell.tsx
-index e034fb8..26da829 100644
+index e034fb8..096708b 100644
 --- a/src/components/layout/app-shell.tsx
 +++ b/src/components/layout/app-shell.tsx
-@@ -1,6 +1,7 @@
+@@ -1,5 +1,7 @@
  import { useState } from 'react'
  import {
-   LayoutDashboard,
 +  Braces,
++  CalendarClock,
+   LayoutDashboard,
    Loader2,
    Menu,
-   MessagesSquare,
+@@ -9,7 +11,6 @@ import {
+   UserRound,
+   Users,
+   Wrench,
+-  CalendarClock,
+ } from 'lucide-react'
+ import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+ import { DeviceSwitcher } from '@/components/layout/device-switcher'
+@@ -21,8 +22,8 @@ import { ScrollArea } from '@/components/ui/scroll-area'
+ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+ import { PasskeyDialog } from '@/features/session/passkey-dialog'
+ import { useAppInfo } from '@/hooks/use-app-info'
+-import { cn } from '@/lib/utils'
+ import { useConnection } from '@/stores/connection'
++import { cn } from '@/lib/utils'
+ 
+ const navGroups = [
+   {
+@@ -32,9 +33,9 @@ const navGroups = [
+   {
+     label: 'Messaging',
+     items: [
++      { to: '/chats', label: 'Chats', icon: MessagesSquare },
+       { to: '/messaging', label: 'Messaging', icon: Send },
+       { to: '/scheduled', label: 'Scheduled', icon: CalendarClock },
+-      { to: '/chats', label: 'Chats', icon: MessagesSquare },
+     ],
+   },
+   {
 @@ -49,6 +50,7 @@ const navGroups = [
      items: [
        { to: '/misc', label: 'Channels & Calls', icon: Wrench },
@@ -84,6 +113,508 @@ index e034fb8..26da829 100644
      ],
    },
  ]
+@@ -56,10 +58,10 @@ const navGroups = [
+ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+   const { data: info } = useAppInfo()
+   return (
+-    <nav className="flex flex-col gap-4">
++    <nav className="gowa-nav" aria-label="Main navigation">
+       {navGroups.map((group) => (
+-        <div key={group.label} className="flex flex-col gap-1">
+-          <p className="text-muted-foreground px-3 text-[11px] font-medium tracking-wider uppercase">
++        <div key={group.label} className="flex flex-col gap-0.5">
++          <p className="gowa-nav-heading" data-section={group.label}>
+             {group.label}
+           </p>
+           {group.items
+@@ -70,16 +72,9 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+                 to={to}
+                 end={to === '/'}
+                 onClick={onNavigate}
+-                className={({ isActive }) =>
+-                  cn(
+-                    'flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium transition-colors',
+-                    isActive
+-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+-                      : 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
+-                  )
+-                }
++                className="gowa-nav-link"
+               >
+-                <Icon className="size-4" />
++                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                 {label}
+               </NavLink>
+             ))}
+@@ -91,71 +86,90 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+ 
+ export function AppShell() {
+   const status = useConnection((state) => state.status)
++  const baseUrl = useConnection((state) => state.baseUrl)
+   const location = useLocation()
+   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+ 
+   if (status === 'booting') {
+     return (
+       <div className="flex min-h-svh items-center justify-center">
+-        <Loader2 className="text-muted-foreground size-6 animate-spin" />
++        <Loader2 className="text-muted-foreground size-6 animate-spin" aria-label="Opening GOWA" />
+       </div>
+     )
+   }
++  if (status !== 'connected') return <Navigate to="/connect" replace />
+ 
+-  if (status !== 'connected') {
+-    return <Navigate to="/connect" replace />
+-  }
+-
++  const chats = location.pathname === '/chats'
+   return (
+-    <div className="flex min-h-svh">
+-      <aside className="bg-sidebar text-sidebar-foreground hidden w-60 shrink-0 flex-col border-r md:flex">
+-        <div className="flex h-14 items-center border-b px-4">
+-          <Logo />
+-        </div>
+-        <ScrollArea className="flex-1 px-2 py-4">
+-          <NavContent />
+-        </ScrollArea>
+-      </aside>
+-
+-      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+-        <SheetContent side="left" className="bg-sidebar w-72 p-0">
+-          <SheetHeader className="border-b">
+-            <SheetTitle asChild>
+-              <div>
+-                <Logo />
+-              </div>
+-            </SheetTitle>
+-          </SheetHeader>
+-          <ScrollArea className="flex-1 px-2 pb-4">
+-            <NavContent onNavigate={() => setMobileNavOpen(false)} />
++    <div className="gowa-desktop">
++      <div className="gowa-window">
++        <aside className="gowa-sidebar">
++          <div className="gowa-sidebar-header">
++            <div className="gowa-window-dots" aria-hidden="true">
++              <span />
++              <span />
++              <span />
++            </div>
++            <Logo className="[&_img]:size-7" />
++          </div>
++          <ScrollArea className="min-h-0 flex-1 px-2.5 pb-3">
++            <NavContent />
+           </ScrollArea>
+-        </SheetContent>
+-      </Sheet>
++          {baseUrl && (
++            <div className="gowa-sidebar-footer">
++              <span className="truncate" title={baseUrl}>
++                {baseUrl.replace(/^https?:\/\//, '')}
++              </span>
++            </div>
++          )}
++        </aside>
+ 
+-      <div className="flex min-w-0 flex-1 flex-col">
+-        <header className="flex h-14 items-center justify-between gap-2 border-b px-4">
+-          <div className="flex items-center gap-2 md:hidden">
+-            <Button
+-              variant="ghost"
+-              size="icon"
+-              aria-label="Open navigation"
+-              onClick={() => setMobileNavOpen(true)}
+-            >
+-              <Menu className="size-5" />
+-            </Button>
+-            <Logo />
+-          </div>
+-          <div className="ml-auto flex items-center gap-2">
+-            <DeviceSwitcher />
+-            <WsBadge />
+-            <ThemeToggle />
+-          </div>
+-        </header>
+-        <main className="flex-1 p-4 md:p-6">
+-          <div key={location.pathname} className="stagger mx-auto flex max-w-5xl flex-col gap-5">
+-            <Outlet />
+-          </div>
+-        </main>
++        <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
++          <SheetContent side="left" className="bg-sidebar w-64 p-0">
++            <SheetHeader className="border-b">
++              <SheetTitle asChild>
++                <div>
++                  <Logo />
++                </div>
++              </SheetTitle>
++            </SheetHeader>
++            <ScrollArea className="min-h-0 flex-1 px-2.5 pb-4">
++              <NavContent onNavigate={() => setMobileNavOpen(false)} />
++            </ScrollArea>
++          </SheetContent>
++        </Sheet>
++
++        <div className="gowa-workspace">
++          <header className="gowa-toolbar">
++            <div className="gowa-toolbar-mobile">
++              <Button
++                variant="ghost"
++                size="icon-sm"
++                aria-label="Open navigation"
++                onClick={() => setMobileNavOpen(true)}
++              >
++                <Menu className="size-4" />
++              </Button>
++              <Logo className="hidden sm:flex [&_img]:size-6 [&>span]:text-sm" />
++            </div>
++            <div className="min-w-0">
++              <DeviceSwitcher />
++            </div>
++            <div className="ml-auto flex shrink-0 items-center gap-2">
++              <WsBadge />
++              <ThemeToggle />
++            </div>
++          </header>
++          <main className={cn('gowa-pane', chats && 'gowa-pane--chats')} key={location.pathname}>
++            {chats ? (
++              <Outlet />
++            ) : (
++              <div className="gowa-page">
++                <Outlet />
++              </div>
++            )}
++          </main>
++        </div>
+       </div>
+       <PasskeyDialog />
+     </div>
+diff --git a/src/components/layout/device-switcher.tsx b/src/components/layout/device-switcher.tsx
+index ebb2951..e9ba31e 100644
+--- a/src/components/layout/device-switcher.tsx
++++ b/src/components/layout/device-switcher.tsx
+@@ -30,11 +30,13 @@ export function DeviceSwitcher() {
+     if (!exists) selectDevice(devices[0]?.id ?? null)
+   }, [devices, selectedDeviceId, selectDevice])
+ 
+-  if (!devices?.length) return null
++  if (!devices?.length) {
++    return <span className="text-muted-foreground text-xs">No device selected</span>
++  }
+ 
+   return (
+     <Select value={selectedDeviceId ?? undefined} onValueChange={selectDevice}>
+-      <SelectTrigger size="sm" className="w-36 sm:w-44 md:w-56">
++      <SelectTrigger size="sm" aria-label="Select device" className="h-8 w-40 sm:w-52">
+         <Smartphone className="text-muted-foreground size-4 shrink-0" />
+         <SelectValue placeholder="Select device" />
+       </SelectTrigger>
+diff --git a/src/components/shared/page-header.tsx b/src/components/shared/page-header.tsx
+index 315326b..bcc61a1 100644
+--- a/src/components/shared/page-header.tsx
++++ b/src/components/shared/page-header.tsx
+@@ -12,7 +12,7 @@ export function PageHeader({
+   return (
+     <div className="flex flex-wrap items-end justify-between gap-3">
+       <div className="flex flex-col gap-1">
+-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
++        <h1 className="font-heading text-[1.35rem] font-semibold tracking-tight">{title}</h1>
+         {description && <p className="text-muted-foreground text-sm">{description}</p>}
+       </div>
+       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+diff --git a/src/features/chat/chat-list.tsx b/src/features/chat/chat-list.tsx
+index 15c227a..85e964b 100644
+--- a/src/features/chat/chat-list.tsx
++++ b/src/features/chat/chat-list.tsx
+@@ -1,6 +1,7 @@
+ import { useState } from 'react'
+ import { useQuery } from '@tanstack/react-query'
+-import { Loader2, Search } from 'lucide-react'
++import { ChevronLeft, ChevronRight, Loader2, Search, SquarePen } from 'lucide-react'
++import { Link } from 'react-router-dom'
+ import { listChats, type ChatInfo } from '@/api/chat'
+ import { Button } from '@/components/ui/button'
+ import { Input } from '@/components/ui/input'
+@@ -10,7 +11,7 @@ import { chatListQueryKey } from '@/features/chat/device-scope'
+ import { chatDisplayName } from '@/features/chat/display-name'
+ import { formatDate, isZeroTime } from '@/lib/format'
+ import { connectionPlaceholder, trackedQueryFn } from '@/lib/private-query'
+-import { cn } from '@/lib/utils'
++import { toApiError } from '@/lib/api-error'
+ import { useConnection } from '@/stores/connection'
+ 
+ const PAGE_SIZE = 25
+@@ -51,12 +52,21 @@ export function ChatList({
+   const total = query.data?.pagination.total ?? 0
+ 
+   return (
+-    <div className="flex h-full flex-col gap-3">
+-      <div className="flex flex-col gap-2">
++    <div className="flex min-h-0 flex-1 flex-col">
++      <div className="gowa-chat-list-header">
++        <div className="flex items-center justify-between gap-2">
++          <h1 className="text-lg font-semibold tracking-tight">Chats</h1>
++          <Button asChild variant="outline" size="icon-sm">
++            <Link to="/messaging" aria-label="New message" title="New message">
++              <SquarePen className="size-4" />
++            </Link>
++          </Button>
++        </div>
+         <div className="relative">
+-          <Search className="text-muted-foreground absolute top-2.5 left-2 size-4" />
++          <Search className="text-muted-foreground pointer-events-none absolute top-2 left-2 size-4" />
+           <Input
+-            className="pl-8"
++            className="h-8 pl-8"
++            aria-label="Search chats"
+             placeholder="Search chats"
+             value={search}
+             onChange={(event) => {
+@@ -65,7 +75,7 @@ export function ChatList({
+             }}
+           />
+         </div>
+-        <label className="text-muted-foreground flex items-center gap-2 text-sm">
++        <label className="text-muted-foreground flex items-center gap-2 text-xs">
+           <Switch
+             checked={hasMedia}
+             onCheckedChange={(value) => {
+@@ -77,11 +87,15 @@ export function ChatList({
+         </label>
+       </div>
+ 
+-      <ScrollArea className="min-h-0 flex-1 rounded-md border">
++      <ScrollArea className="min-h-0 flex-1">
+         {query.isLoading ? (
+           <div className="flex justify-center p-6">
+             <Loader2 className="text-muted-foreground size-5 animate-spin" />
+           </div>
++        ) : query.error ? (
++          <p role="alert" className="text-muted-foreground p-4 text-sm">
++            {toApiError(query.error).message}
++          </p>
+         ) : chats.length === 0 ? (
+           <p className="text-muted-foreground p-6 text-center text-sm">No chats found</p>
+         ) : (
+@@ -91,16 +105,15 @@ export function ChatList({
+                 <button
+                   type="button"
+                   onClick={() => onSelect(chat)}
+-                  className={cn(
+-                    'hover:bg-muted/50 flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
+-                    selectedJid === chat.jid && 'bg-accent/60',
+-                  )}
++                  className="gowa-chat-row"
++                  data-selected={selectedJid === chat.jid}
++                  aria-pressed={selectedJid === chat.jid}
+                 >
+-                  <span className="bg-accent font-heading text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
++                  <span className="gowa-chat-avatar" aria-hidden="true">
+                     {chatDisplayName(chat).slice(0, 1).toUpperCase()}
+                   </span>
+-                  <span className="flex min-w-0 flex-col">
+-                    <span className="w-full truncate text-sm font-medium">
++                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
++                    <span className="w-full truncate text-[13px] font-semibold">
+                       {chatDisplayName(chat)}
+                     </span>
+                     <span className="text-muted-foreground w-full truncate text-xs">
+@@ -116,24 +129,26 @@ export function ChatList({
+         )}
+       </ScrollArea>
+ 
+-      <div className="text-muted-foreground flex items-center justify-between text-xs">
++      <div className="gowa-chat-list-footer">
+         <span>{total} chats</span>
+         <div className="flex gap-1">
+           <Button
+             variant="outline"
+-            size="sm"
++            size="icon-sm"
++            aria-label="Previous chats"
+             disabled={offset === 0}
+             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+           >
+-            Prev
++            <ChevronLeft className="size-4" />
+           </Button>
+           <Button
+             variant="outline"
+-            size="sm"
++            size="icon-sm"
++            aria-label="More chats"
+             disabled={offset + PAGE_SIZE >= total}
+             onClick={() => setOffset(offset + PAGE_SIZE)}
+           >
+-            Next
++            <ChevronRight className="size-4" />
+           </Button>
+         </div>
+       </div>
+diff --git a/src/features/chat/message-view.tsx b/src/features/chat/message-view.tsx
+index 33edec8..4f2bb57 100644
+--- a/src/features/chat/message-view.tsx
++++ b/src/features/chat/message-view.tsx
+@@ -1,6 +1,6 @@
+ import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+ import { useQuery, useQueryClient } from '@tanstack/react-query'
+-import { History, Loader2, Send } from 'lucide-react'
++import { ChevronLeft, History, Loader2, Send } from 'lucide-react'
+ import { getChatMessages, requestChatHistory, type ChatInfo, type MessageInfo } from '@/api/chat'
+ import { sendText } from '@/api/send'
+ import { FormattedText } from '@/features/chat/formatted-text'
+@@ -17,6 +17,7 @@ import { chatDisplayName, senderDisplayName } from '@/features/chat/display-name
+ import { useActionMutation } from '@/hooks/use-action-mutation'
+ import { formatDate } from '@/lib/format'
+ import { cn } from '@/lib/utils'
++import { toApiError } from '@/lib/api-error'
+ import { ScheduleFields } from '@/features/send/schedule-fields'
+ import { useScheduleDraft } from '@/features/send/use-schedule-draft'
+ 
+@@ -60,12 +61,12 @@ function MessageBubble({
+     <div className={cn('flex', message.is_from_me ? 'justify-end' : 'justify-start')}>
+       <div
+         className={cn(
+-          'max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-xs',
+-          message.is_from_me ? 'bg-bubble-out rounded-br-sm' : 'bg-bubble-in rounded-bl-sm border',
++          'max-w-[86%] rounded-lg border px-3 py-2 text-sm leading-relaxed sm:max-w-[76%]',
++          message.is_from_me ? 'bg-bubble-out rounded-br-sm' : 'bg-bubble-in rounded-bl-sm',
+         )}
+       >
+         {!message.is_from_me && (
+-          <p className="text-muted-foreground mb-0.5 font-mono text-xs">
++          <p className="text-muted-foreground mb-0.5 text-xs font-semibold">
+             {senderDisplayName(message)}
+           </p>
+         )}
+@@ -98,7 +99,15 @@ function MessageBubble({
+   )
+ }
+ 
+-export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: string }) {
++export function MessageView({
++  chat,
++  deviceId,
++  onBack,
++}: {
++  chat: ChatInfo
++  deviceId: string
++  onBack: () => void
++}) {
+   const queryClient = useQueryClient()
+   const connectionId = useConnection((state) => state.connectionId)
+   const messageList = useRef<HTMLDivElement>(null)
+@@ -179,18 +188,33 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
+   }
+ 
+   return (
+-    <div className="flex h-full flex-col gap-3">
+-      <div className="flex items-start justify-between gap-2 border-b pb-3">
+-        <div className="min-w-0">
+-          <h2 className="truncate font-medium">{chatDisplayName(resolvedChat)}</h2>
+-          <p className="text-muted-foreground truncate font-mono text-xs">{resolvedChat.jid}</p>
++    <div className="gowa-thread">
++      <div className="gowa-thread-header">
++        <div className="flex min-w-0 items-center gap-2">
++          <Button
++            className="gowa-thread-back"
++            variant="ghost"
++            size="icon-sm"
++            onClick={onBack}
++            aria-label="Back to chats"
++          >
++            <ChevronLeft className="size-4" />
++          </Button>
++          <span className="gowa-chat-avatar" aria-hidden="true">
++            {chatDisplayName(resolvedChat).slice(0, 1).toUpperCase()}
++          </span>
++          <div className="min-w-0">
++            <h2 className="truncate text-sm font-semibold">{chatDisplayName(resolvedChat)}</h2>
++            <p className="text-muted-foreground truncate text-xs">{resolvedChat.jid}</p>
++          </div>
+         </div>
+         <ChatControls chat={resolvedChat} />
+       </div>
+ 
+-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
++      <div className="gowa-thread-filter flex flex-wrap items-center gap-x-4 gap-y-2">
+         <Input
+-          className="sm:max-w-xs"
++          className="h-8 min-w-32 flex-1 sm:max-w-xs"
++          aria-label="Search messages"
+           placeholder="Search messages"
+           value={search}
+           onChange={(event) => {
+@@ -211,11 +235,15 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
+       </div>
+ 
+       <div ref={messageList} className="min-h-0 flex-1">
+-        <ScrollArea className="bg-muted/40 size-full rounded-lg border p-3">
++        <ScrollArea className="size-full p-3 sm:p-4">
+           {query.isLoading ? (
+             <div className="flex justify-center p-6">
+               <Loader2 className="text-muted-foreground size-5 animate-spin" />
+             </div>
++          ) : query.error ? (
++            <p role="alert" className="text-muted-foreground p-4 text-sm">
++              {toApiError(query.error).message}
++            </p>
+           ) : messages.length === 0 ? (
+             <div className="text-muted-foreground flex flex-col gap-1 p-6 text-center text-sm">
+               <p>No messages stored for this chat yet.</p>
+@@ -234,7 +262,7 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
+                   <div key={message.id}>
+                     {showDateSeparator && (
+                       <div className="flex justify-center py-1">
+-                        <span className="bg-card text-muted-foreground rounded-full border px-3 py-0.5 text-xs shadow-xs">
++                        <span className="text-muted-foreground px-3 py-0.5 text-xs font-medium">
+                           {new Date(message.timestamp).toLocaleDateString(undefined, {
+                             day: 'numeric',
+                             month: 'short',
+@@ -256,7 +284,7 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
+         </ScrollArea>
+       </div>
+ 
+-      <div className="text-muted-foreground flex items-center justify-between text-xs">
++      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-1 border-t px-3 py-1.5 text-xs">
+         <span>{total} messages</span>
+         <div className="flex gap-1">
+           {total > 0 && offset + PAGE_SIZE >= total && (
+@@ -290,10 +318,11 @@ export function MessageView({ chat, deviceId }: { chat: ChatInfo; deviceId: stri
+       </div>
+ 
+       {/* Inside the form so the schedule's native constraints gate Send. */}
+-      <form className="flex flex-col gap-3" onSubmit={onSend}>
++      <form className="gowa-thread-composer flex flex-col gap-2" onSubmit={onSend}>
+         <ScheduleFields draft={scheduleDraft} patch={patchSchedule} />
+         <div className="flex gap-2">
+           <Input
++            aria-label="Type a message"
+             placeholder="Type a message"
+             value={draft}
+             onChange={(event) => setDraft(event.target.value)}
+diff --git a/src/index.css b/src/index.css
+index a5017b8..cb813be 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -1,15 +1,13 @@
+ @import 'tailwindcss';
+ @import 'tw-animate-css';
+ @import 'shadcn/tailwind.css';
+-@import '@fontsource-variable/bricolage-grotesque';
+-@import '@fontsource-variable/figtree';
+ @import '@fontsource-variable/jetbrains-mono';
+ 
+ @custom-variant dark (&:is(.dark *));
+ 
+ @theme inline {
+-  --font-heading: 'Bricolage Grotesque Variable', var(--font-sans);
+-  --font-sans: 'Figtree Variable', sans-serif;
++  --font-heading: var(--gowa-system-font);
++  --font-sans: var(--gowa-system-font);
+   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+   --color-sidebar-ring: var(--sidebar-ring);
+   --color-sidebar-border: var(--sidebar-border);
 diff --git a/src/lib/http.ts b/src/lib/http.ts
 index 4d2f7f3..b819f90 100644
 --- a/src/lib/http.ts
@@ -112,6 +643,121 @@ index 4d2f7f3..b819f90 100644
      guarded.gowaConnectionId = connectionId
      if (username && password && !guarded.headers.Authorization) {
        guarded.headers.Authorization = basicAuthHeader(username, password)
+diff --git a/src/main.tsx b/src/main.tsx
+index 23adfd7..37ad3ec 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -7,12 +7,13 @@ import { HashRouter } from 'react-router-dom'
+ import { Toaster } from '@/components/ui/sonner'
+ import { TooltipProvider } from '@/components/ui/tooltip'
+ import './index.css'
++import './macos.css'
+ import App from './App.tsx'
+ 
+ createRoot(document.getElementById('root')!).render(
+   <StrictMode>
+     <QueryClientProvider client={queryClient}>
+-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
++      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+         <TooltipProvider>
+           <HashRouter>
+             <App />
+diff --git a/src/pages/chats.tsx b/src/pages/chats.tsx
+index 69ec29c..1b5398d 100644
+--- a/src/pages/chats.tsx
++++ b/src/pages/chats.tsx
+@@ -1,61 +1,57 @@
+-import { useRef, useState } from 'react'
+-import { MessagesSquare } from 'lucide-react'
++import { useState } from 'react'
++import { MessageSquareText } from 'lucide-react'
+ import { ChatList } from '@/features/chat/chat-list'
+ import { MessageView } from '@/features/chat/message-view'
+-import { Card } from '@/components/ui/card'
+-import { PageHeader } from '@/components/shared/page-header'
+ import { selectedChatForDevice, type ChatSelection } from '@/features/chat/device-scope'
+ import { DeviceGuard, useSelectedDevice } from '@/hooks/use-device-guard'
++import { PageHeader } from '@/components/shared/page-header'
+ import type { ChatInfo } from '@/api/chat'
+ 
+ export default function ChatsPage() {
+   const device = useSelectedDevice()
+   const [selection, setSelection] = useState<ChatSelection | null>(null)
+-  const messagePane = useRef<HTMLDivElement>(null)
+   const selected = selectedChatForDevice(selection, device)
+ 
+-  // On stacked layouts the message pane sits below the fold, so bring it into view.
+-  const handleSelect = (chat: ChatInfo) => {
+-    if (!device) return
+-    setSelection({ deviceId: device, chat })
+-    messagePane.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
++  function selectChat(chat: ChatInfo) {
++    if (device) setSelection({ deviceId: device, chat })
+   }
+ 
+   if (!device) {
+     return (
+-      <div className="flex flex-col gap-4">
+-        <PageHeader title="Chats" description="Stored conversations for this device." />
++      <div className="gowa-page">
++        <PageHeader title="Chats" />
+         <DeviceGuard />
+       </div>
+     )
+   }
+ 
+   return (
+-    <div className="flex flex-col gap-4 lg:h-[calc(100svh-8.5rem)]">
+-      <PageHeader title="Chats" description="Stored conversations for this device." />
+-      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_1fr]">
+-        <Card className="h-[24rem] overflow-hidden p-3 lg:h-auto lg:min-h-0">
+-          <ChatList
+-            key={device}
++    <div className="gowa-chat-workspace" data-chat-open={selected !== null}>
++      <aside className="gowa-chat-index" aria-label="Conversation list">
++        <ChatList
++          key={device}
++          deviceId={device}
++          selectedJid={selected?.jid ?? null}
++          onSelect={selectChat}
++        />
++      </aside>
++      <section className="gowa-chat-reader" aria-label="Conversation">
++        {selected ? (
++          <MessageView
++            key={`${device}:${selected.jid}`}
++            chat={selected}
+             deviceId={device}
+-            selectedJid={selected?.jid ?? null}
+-            onSelect={handleSelect}
++            onBack={() => setSelection(null)}
+           />
+-        </Card>
+-        <Card
+-          ref={messagePane}
+-          className="h-[calc(100svh-9rem)] min-h-[26rem] overflow-hidden p-3 lg:h-auto lg:min-h-0"
+-        >
+-          {selected ? (
+-            <MessageView key={`${device}:${selected.jid}`} chat={selected} deviceId={device} />
+-          ) : (
+-            <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-2">
+-              <MessagesSquare className="size-8" />
+-              <p className="text-sm">Select a chat to view its messages</p>
++        ) : (
++          <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
++            <div className="bg-muted grid size-12 place-items-center rounded-xl border">
++              <MessageSquareText className="size-5" aria-hidden="true" />
+             </div>
+-          )}
+-        </Card>
+-      </div>
++            <p className="text-sm">Select a conversation to read its messages</p>
++          </div>
++        )}
++      </section>
+     </div>
+   )
+ }
 diff --git a/src/pages/settings.tsx b/src/pages/settings.tsx
 index b8b90cb..c3baed3 100644
 --- a/src/pages/settings.tsx
@@ -134,7 +780,7 @@ index b8b90cb..c3baed3 100644
  
        <Card>
 diff --git a/vite.config.ts b/vite.config.ts
-index 108ff58..8cebfe4 100644
+index 108ff58..0e2fb81 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
 @@ -1,4 +1,6 @@
