@@ -43,45 +43,24 @@ export default function ApiExplorerPage() {
         title="API Explorer"
         description="Run a documented GOWA operation with the current connection and selected device."
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Find an operation</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Label htmlFor="api-search">Search by feature, method or route</Label>
-          <Input
-            id="api-search"
-            placeholder="Chat read, call logs, blocklist…"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
-          <Label htmlFor="api-operation">Operation</Label>
-          <select
-            id="api-operation"
-            className={selectStyle}
-            value={selected ? selection : ''}
-            onChange={(event) => setSelection(event.currentTarget.value)}
-          >
-            <option value="">
-              {matches.length
-                ? `Choose from ${matches.length} operations`
-                : 'No matching operations'}
-            </option>
-            {matches.map((endpoint) => (
-              <option key={endpointId(endpoint)} value={endpointId(endpoint)}>
-                {endpointId(endpoint)} · {endpoint.summary}
-              </option>
-            ))}
-          </select>
-        </CardContent>
-      </Card>
-      {selected && (
-        <OperationForm
-          key={`${connection}:${selectedDevice}:${selection}`}
-          endpoint={selected}
-          serverBasePath={info?.base_path ?? ''}
-        />
-      )}
+      <div className="gowa-api-workspace">
+        <Card className="gowa-api-directory">
+          <CardHeader><CardTitle>Operations</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Label htmlFor="api-search">Search by feature, method or route</Label>
+            <Input id="api-search" placeholder="Chat, call logs, blocklist…" value={search} onChange={event => setSearch(event.currentTarget.value)} />
+            <p className="text-muted-foreground text-xs">{matches.length} matching operations</p>
+            <div className="gowa-operation-list" aria-label="API operations">
+              {matches.map(endpoint => <button type="button" key={endpointId(endpoint)} aria-pressed={endpointId(endpoint) === selection} onClick={() => setSelection(endpointId(endpoint))}>
+                <span className="gowa-http-method" data-method={endpoint.method.toLowerCase()}>{endpoint.method.toUpperCase()}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{endpoint.summary || endpoint.path}</span><code className="text-muted-foreground block truncate text-[10px]">{endpoint.path}</code></span>
+              </button>)}
+            </div>
+          </CardContent>
+        </Card>
+        {selected ? <OperationForm key={`${connection}:${selectedDevice}:${selection}`} endpoint={selected} serverBasePath={info?.base_path ?? ''} /> :
+          <div className="gowa-api-empty"><span>API workspace</span><p>Choose an operation to configure its parameters, execute it, and inspect the response.</p></div>}
+      </div>
     </>
   )
 }

@@ -683,3 +683,28 @@ body {
 .gowa-feature-content { padding-block:8px; }
 .gowa-profile-grid > :first-child { grid-column:1/-1; }
 .gowa-unified-shell[data-expanded='true'] .gowa-sidebar-header > div:not(.gowa-window-dots) > span { display:inline; }
+
+.gowa-api-workspace { display:grid; grid-template-columns:minmax(250px,340px) minmax(0,1fr); gap:16px; align-items:start; }
+.gowa-api-directory { position:sticky; top:0; }
+.gowa-operation-list { display:grid; gap:3px; max-height: min(65vh,600px); overflow:auto; overscroll-behavior:contain; }
+.gowa-operation-list button { display:flex; align-items:center; gap:8px; border-radius:10px; padding:10px 8px; font-size:12px; text-align:left; }
+.gowa-operation-list button:hover,.gowa-operation-list button[aria-pressed='true'] { background:var(--gowa-green-soft); }
+.gowa-http-method { display:grid; place-items:center; min-width:44px; font:650 10px ui-monospace,monospace; padding:4px; border-radius:6px; color:var(--foreground); background:var(--muted); }
+.gowa-http-method[data-method='get'] { color:var(--gowa-green); background:var(--gowa-green-soft); }
+.gowa-http-method[data-method='delete'] { color:var(--destructive); }
+.gowa-api-empty { display:grid; place-content:center; min-height:320px; text-align:center; padding:32px; border:1px dashed var(--glass-line); border-radius:20px; background:color-mix(in srgb,var(--card) 68%,transparent); }
+.gowa-api-empty span { font-size:22px; font-weight:650; letter-spacing:-.03em; }
+.gowa-api-empty p { max-width:320px; margin-top:8px; color:var(--muted-foreground); font-size:13px; }
+.gowa-filter-bar { background:color-mix(in srgb,var(--card) 78%,transparent); padding:12px; border:1px solid var(--glass-line); border-radius:16px; }
+.gowa-group-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+.gowa-group-card { transition:transform .18s,box-shadow .18s; }
+.gowa-group-card:hover { transform:translateY(-2px); box-shadow:0 10px 24px #0001; }
+.gowa-schedule-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.gowa-schedule-summary > div { display:grid; gap:5px; padding:16px; border:1px solid var(--glass-line); border-radius:17px; background:color-mix(in srgb,var(--card) 83%,transparent); }
+.gowa-schedule-summary span { color:var(--muted-foreground); font-size:12px; }
+.gowa-schedule-summary strong { font-size:26px; font-variant-numeric:tabular-nums; font-weight:680; }
+.gowa-schedule-table { overflow:hidden; border-color:var(--glass-line); border-radius:18px; background:var(--card); }
+.gowa-channel-workspace [data-slot='tabs-content'] { padding-top:10px; }
+@media(max-width:850px) { .gowa-api-workspace { grid-template-columns:minmax(0,1fr); } .gowa-api-directory { position:static; } .gowa-operation-list { max-height:240px; } }
+@media(max-width:520px) { .gowa-schedule-summary { gap:5px; } .gowa-schedule-summary > div { padding:9px; } }
+@media(prefers-reduced-motion:reduce) { .gowa-group-card { transition:none; } }

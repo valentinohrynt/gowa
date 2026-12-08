@@ -61,3 +61,15 @@ the repository root, run `docker compose build whatsapp_go`.
 If Docker cannot reach GitHub to fetch the dashboard source, run
 `node dashboard/prepare.mjs --cache-only` on the host before building. Docker
 uses the verified archive in `dashboard/.cache/` when present.
+
+## Unified messaging workspace
+
+All pages share the same expandable glass navigation, controls and responsive
+layout. A signed-in selected device opens Chats from the home route; other
+sessions open Devices. Advanced send and all administrative features remain
+available. The composer supports emoji insertion, photo/video/document/audio
+attachments, image-to-sticker creation and microphone recording with preview.
+Voice notes use the PTT flag and need browser microphone permission on HTTPS
+or localhost. Local stickers are not a synced phone sticker collection.
+Media already in chats is loaded on demand to avoid bulk downloads. Windows
+checkouts normalize the dashboard patch to LF before applying it.
