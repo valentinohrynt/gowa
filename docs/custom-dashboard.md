@@ -10,10 +10,12 @@ download and cache behavior. `APP_UI_ENABLED=false` disables the dashboard.
 ## Conversation workspace
 
 Open **Chats** and select a paired device. The conversation list and open
-thread refresh automatically (3 seconds and 2 seconds, respectively) while
-the dashboard is visible. Returning to the tab or reconnecting also refreshes
-the active queries. This is REST polling, not a WhatsApp message WebSocket
-subscription; the gateway's existing socket protocol is unchanged.
+thread refresh immediately on a device-scoped, payload-free `CHAT_CHANGED`
+WebSocket notification after incoming or outgoing message storage. The browser
+coalesces bursts and refetches active REST queries; the existing 3-second list
+and 2-second thread polling recover missed events and support older servers.
+Returning to the tab or reconnecting also refreshes active queries. Existing
+authentication, browser origin checks and device routing still apply.
 
 The interface keeps the selected conversation and draft during background
 updates, follows new messages only near the bottom of the thread, and offers

@@ -13,6 +13,8 @@ import { connectionPlaceholder, trackedQueryFn } from '@/lib/private-query'
 import { toApiError } from '@/lib/api-error'
 import { useConnection } from '@/stores/connection'
 import { CHAT_LIST_POLL_MS, compactChatTime, previewText } from '@/features/chat/live-chat'
+import { useLiveChatUpdates } from '@/features/chat/use-live-chat-updates'
+import { useWsStore } from '@/lib/ws'
 
 const PAGE_SIZE = 25
 
@@ -63,6 +65,8 @@ export function ChatList({ deviceId, selectedJid, onSelect }: {
   onSelect: (chat: ChatInfo) => void
 }) {
   const connectionId = useConnection((state) => state.connectionId)
+  useLiveChatUpdates(deviceId, connectionId)
+  const wsStatus = useWsStore(state => state.status)
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search)
   const [hasMedia, setHasMedia] = useState(false)
@@ -128,7 +132,7 @@ export function ChatList({ deviceId, selectedJid, onSelect }: {
             </li>)}</ul>}
       </ScrollArea>
       <div className="gowa-chat-list-footer">
-        <span className="flex items-center gap-1.5"><i className="gowa-sync-dot" data-offline={Boolean(query.error || query.isPaused)} />{query.error || query.isPaused ? 'Sync paused' : query.isLoading ? 'Syncing…' : 'Auto sync'} · {total}</span>
+        <span className="flex items-center gap-1.5"><i className="gowa-sync-dot" data-offline={Boolean(query.error || query.isPaused)} />{query.error || query.isPaused ? 'Sync paused' : query.isLoading ? 'Syncing…' : wsStatus === 'connected' ? 'Live sync' : 'Auto sync'} · {total}</span>
         <div className="flex gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Previous chats" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}><ChevronLeft className="size-4" /></Button>
           <Button variant="ghost" size="icon-sm" aria-label="More chats" disabled={offset + PAGE_SIZE >= total} onClick={() => setOffset(offset + PAGE_SIZE)}><ChevronRight className="size-4" /></Button>

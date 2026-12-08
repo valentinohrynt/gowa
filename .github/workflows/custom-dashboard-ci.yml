@@ -6,12 +6,16 @@ on:
     paths:
       - 'dashboard/**'
       - 'docs/openapi.yaml'
+      - 'src/ui/websocket/**'
+      - 'src/infrastructure/chatstorage/**'
       - '.github/workflows/custom-dashboard-ci.yml'
   pull_request:
     branches: [custom]
     paths:
       - 'dashboard/**'
       - 'docs/openapi.yaml'
+      - 'src/ui/websocket/**'
+      - 'src/infrastructure/chatstorage/**'
       - '.github/workflows/custom-dashboard-ci.yml'
   workflow_dispatch:
 
@@ -34,3 +38,17 @@ jobs:
         working-directory: dashboard/.upstream
       - run: npm run build
         working-directory: dashboard/.upstream
+
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+      - run: go test ./ui/websocket ./infrastructure/chatstorage ./cmd

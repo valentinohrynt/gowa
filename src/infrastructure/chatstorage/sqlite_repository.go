@@ -12,6 +12,7 @@ import (
 	domainChatStorage "github.com/aldinokemal/go-whatsapp-web-multidevice/domains/chatstorage"
 	"github.com/aldinokemal/go-whatsapp-web-multidevice/infrastructure/whatsapp"
 	"github.com/aldinokemal/go-whatsapp-web-multidevice/pkg/utils"
+	"github.com/aldinokemal/go-whatsapp-web-multidevice/ui/websocket"
 	"github.com/sirupsen/logrus"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -2386,10 +2387,23 @@ func (r *SQLiteRepository) eventChatName(ctx context.Context, client *whatsmeow.
 	return whatsapp.NewChatDisplayNameResolver(ctx, client).PrivateChatName(ctx, jid, pushName, fallback)
 }
 
-func (r *SQLiteRepository) CreateMessage(ctx context.Context, evt *events.Message) error {
+// notifyDashboardChatChange uses the registry alias (the socket audience), not
+// the logged-in storage JID. No message content crosses the socket.
+func notifyDashboardChatChange(ctx context.Context) {
+	if device, ok := whatsapp.DeviceFromContext(ctx); ok && device != nil {
+		websocket.NotifyChatChanged(device.ID())
+	}
+}
+
+func (r *SQLiteRepository) CreateMessage(ctx context.Context, evt *events.Message) (err error) {
 	if evt == nil || evt.Message == nil {
 		return nil
 	}
+	defer func() {
+		if err == nil {
+			notifyDashboardChatChange(ctx)
+		}
+	}()
 
 	// Get WhatsApp client for LID resolution (device-scoped if present in context)
 	client := whatsapp.ClientFromContext(ctx)
@@ -2791,7 +2805,11 @@ func (r *SQLiteRepository) CreateReaction(ctx context.Context, evt *events.Messa
 	if reaction == nil {
 		return nil
 	}
-	return r.StoreReaction(reaction)
+	if err := r.StoreReaction(reaction); err != nil {
+		return err
+	}
+	notifyDashboardChatChange(ctx)
+	return nil
 }
 
 // GetReactionForEvent returns the stored reaction addressed by an event, or nil if absent.
@@ -3160,6 +3178,9 @@ func (r *SQLiteRepository) StoreSentMessageWithContext(ctx context.Context, mess
 	if err := r.storeSentMessagePreservingEdits(message); err != nil {
 		return fmt.Errorf("failed to store message: %w", err)
 	}
+	// The message is durable. Notify after the subsequent chat update attempt,
+	// even if its deadline expires, so an open conversation can refetch.
+	defer notifyDashboardChatChange(ctx)
 
 	// The individual writes cannot honor the context (database/sql Exec;
 	// busy_timeout bounds each statement), so enforce the deadline here: once

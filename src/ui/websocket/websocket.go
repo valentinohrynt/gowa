@@ -3,6 +3,7 @@ package websocket
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +24,7 @@ type wsConn interface {
 }
 
 type subscriber struct {
+	deviceID string // resolved registry alias, immutable after registration
 	conn   wsConn
 	send   chan []byte
 	mu     sync.Mutex
@@ -105,6 +107,7 @@ type BroadcastMessage struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Result  any    `json:"result"`
+	DeviceID string `json:"-"` // optional server-side audience; never serialized
 }
 
 var (
@@ -113,6 +116,7 @@ var (
 	Register   = make(chan *subscriber)
 	Broadcast  = make(chan BroadcastMessage)
 	Unregister = make(chan *subscriber)
+	chatChanges = make(chan string, 128)
 )
 
 // Publish delivers message to the hub or returns false when ctx ends first.
@@ -128,6 +132,19 @@ func Publish(ctx context.Context, message BroadcastMessage) bool {
 		return true
 	case <-ctx.Done():
 		return false
+	}
+}
+
+// NotifyChatChanged schedules a payload-free invalidation for one device.
+// Storage must never wait for the browser; periodic REST polling recovers
+// dropped notifications (including hub startup or an overloaded queue).
+func NotifyChatChanged(deviceID string) {
+	if deviceID == "" {
+		return
+	}
+	select {
+	case chatChanges <- deviceID:
+	default:
 	}
 }
 
@@ -156,6 +173,9 @@ func broadcastMessage(message BroadcastMessage) {
 	clientsMu.Lock()
 	subs := make([]*subscriber, 0, len(clients))
 	for sub := range clients {
+		if message.DeviceID != "" && sub.deviceID != message.DeviceID {
+			continue
+		}
 		subs = append(subs, sub)
 	}
 	clientsMu.Unlock()
@@ -177,6 +197,9 @@ func RunHub() {
 
 		case conn := <-Unregister:
 			handleUnregister(conn)
+
+		case deviceID := <-chatChanges:
+			broadcastMessage(BroadcastMessage{Code: "CHAT_CHANGED", Message: "Chat storage updated", DeviceID: deviceID})
 
 		case message := <-Broadcast:
 			logrus.Println("message received:", message)
@@ -208,8 +231,13 @@ func RegisterRoutes(app fiber.Router, service domainApp.IAppUsecase) {
 			// An empty list makes the adapter allow every origin.
 			origins = []string{"http://127.0.0.1"}
 		}
+		// DeviceMiddleware resolved the alias before upgrade. Clone the value
+		// before Fiber releases its request context. Never trust the query alone.
+		deviceID, _ := c.Locals("device_id").(string)
+		deviceID = strings.Clone(deviceID)
 		return websocket.New(func(conn *websocket.Conn) {
 			sub := newSubscriber(conn)
+			sub.deviceID = deviceID
 			defer func() {
 				sub.failSlow()
 				// The adapter recycles conn once this handler returns, so the

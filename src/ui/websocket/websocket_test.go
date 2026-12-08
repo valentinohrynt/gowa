@@ -245,3 +245,29 @@ func TestWebsocketRejectsUntrustedOrigin(t *testing.T) {
 	_ = missing.Close()
 	waitForSockets(t, 0)
 }
+
+func TestChatChangeIsScopedAndPayloadFree(t *testing.T) {
+	a := &recordingConn{}
+	b := &recordingConn{}
+	sa, sb := newSubscriber(a), newSubscriber(b)
+	sa.deviceID, sb.deviceID = "chat-test-a", "chat-test-b"
+	Register <- sa
+	Register <- sb
+	t.Cleanup(func() {
+		sa.failSlow()
+		sb.failSlow()
+		<-sa.done
+		<-sb.done
+	})
+	NotifyChatChanged("chat-test-a")
+	require.Eventually(t, func() bool { return a.count() == 1 }, time.Second, 5*time.Millisecond)
+	require.Equal(t, 0, b.count())
+	a.mu.Lock()
+	payload := string(a.msgs[0])
+	a.mu.Unlock()
+	require.Contains(t, payload, "CHAT_CHANGED")
+	require.NotContains(t, payload, "chat-test-a")
+	NotifyChatChanged("chat-test-b")
+	require.Eventually(t, func() bool { return b.count() == 1 }, time.Second, 5*time.Millisecond)
+	require.Equal(t, 1, a.count())
+}

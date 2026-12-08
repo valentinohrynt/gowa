@@ -5,6 +5,7 @@ import { getChatMessages, requestChatHistory, type ChatInfo, type MessageInfo } 
 import { sendText, sendImage, sendVideo, sendAudio, sendFile } from '@/api/send'
 import { assertActiveConnection } from '@/lib/connection-guard'
 import { useDeviceStore } from '@/stores/device'
+import { useWsStore } from '@/lib/ws'
 import { THREAD_POLL_MS, compactChatTime, isNearBottom, previewText } from '@/features/chat/live-chat'
 import { FormattedText } from '@/features/chat/formatted-text'
 import { MessageMedia } from '@/features/chat/message-media'
@@ -117,6 +118,7 @@ export function MessageView({
 }) {
   const queryClient = useQueryClient()
   const connectionId = useConnection((state) => state.connectionId)
+  const wsStatus = useWsStore(state => state.status)
   const messageList = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState('')
   const [mediaOnly, setMediaOnly] = useState(false)
@@ -374,7 +376,7 @@ export function MessageView({
       </div>
 
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-1 border-t px-3 py-1.5 text-xs">
-        <span>{query.error ? "Sync interrupted" : query.isPaused ? "Sync paused" : offset === 0 ? "Auto sync" : "Viewing history"} · {total} messages</span>
+        <span>{query.error ? "Sync interrupted" : query.isPaused ? "Sync paused" : offset === 0 ? (wsStatus === "connected" ? "Live sync" : "Auto sync") : "Viewing history"} · {total} messages</span>
         <div className="flex gap-1">
           {total > 0 && offset + PAGE_SIZE >= total && (
             <Button
