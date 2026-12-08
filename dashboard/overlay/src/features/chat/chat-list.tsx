@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Loader2, Search, SquarePen } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, Search, SquarePen } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { getChatMessages, listChats, type ChatInfo } from '@/api/chat'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,6 +31,7 @@ function ChatRow({ chat, deviceId, selected, onSelect }: {
     enabled: connectionId !== null && !isZeroTime(chat.last_message_time),
     staleTime: 60_000,
     gcTime: 120_000,
+    placeholderData: connectionPlaceholder<Awaited<ReturnType<typeof getChatMessages>>>(connectionId),
     retry: false,
     refetchOnWindowFocus: false,
   })
@@ -66,6 +67,10 @@ export function ChatList({ deviceId, selectedJid, onSelect }: {
   const deferredSearch = useDeferredValue(search)
   const [hasMedia, setHasMedia] = useState(false)
   const [offset, setOffset] = useState(0)
+  const [newChatOpen, setNewChatOpen] = useState(false)
+  const [phone, setPhone] = useState('')
+  const digits = phone.replace(/[\s()+-]/g, '')
+  const validPhone = /^[1-9]\d{6,14}$/.test(digits)
   const filters = { search: deferredSearch, hasMedia, offset }
   const query = useQuery({
     queryKey: chatListQueryKey(deviceId, filters, connectionId),
@@ -86,9 +91,23 @@ export function ChatList({ deviceId, selectedJid, onSelect }: {
       <div className="gowa-chat-list-header">
         <div className="flex items-center justify-between gap-2">
           <div><h1 className="gowa-chat-title">Chats</h1><p className="gowa-subtitle">Your conversations</p></div>
-          <Button asChild variant="ghost" size="icon" className="gowa-compose-new">
-            <Link to="/messaging" aria-label="New message" title="New message"><SquarePen className="size-5" /></Link>
-          </Button>
+          <Dialog open={newChatOpen} onOpenChange={setNewChatOpen}>
+            <DialogTrigger asChild><Button variant="ghost" size="icon" className="gowa-compose-new" aria-label="New message" title="New message"><SquarePen className="size-5" /></Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>New conversation</DialogTitle><DialogDescription>Enter a WhatsApp number with its country code, without a leading zero.</DialogDescription></DialogHeader>
+              <form className="grid gap-3" onSubmit={event => {
+                event.preventDefault()
+                if (!validPhone) return
+                const jid = digits + '@s.whatsapp.net'
+                onSelect(chats.find(chat => chat.jid === jid) ?? { jid, name: '+' + digits, last_message_time: '', created_at: '', updated_at: '', ephemeral_expiration: 0, archived: false })
+                setPhone('')
+                setNewChatOpen(false)
+              }}>
+                <Input type="tel" autoComplete="tel" aria-label="WhatsApp phone number" placeholder="+62 812 3456 7890" value={phone} onChange={event => setPhone(event.target.value)} required />
+                <Button type="submit" disabled={!validPhone}>Open chat</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-3 left-3 size-4" />

@@ -7,6 +7,23 @@ The generated dashboard is a single HTML file. Docker sets `APP_UI_LOCAL_FILE`
 to the packaged file. Set that variable to an empty value to use the stock
 download and cache behavior. `APP_UI_ENABLED=false` disables the dashboard.
 
+## Conversation workspace
+
+Open **Chats** and select a paired device. The conversation list and open
+thread refresh automatically (3 seconds and 2 seconds, respectively) while
+the dashboard is visible. Returning to the tab or reconnecting also refreshes
+the active queries. This is REST polling, not a WhatsApp message WebSocket
+subscription; the gateway's existing socket protocol is unchanged.
+
+The interface keeps the selected conversation and draft during background
+updates, follows new messages only near the bottom of the thread, and offers
+a jump-to-latest control when reading earlier messages. The new-chat dialog,
+message replies, and file attachment composer use the existing device-scoped
+APIs. Message previews are fetched for the current page of chats and cached by
+conversation update timestamp. History remains limited to messages stored or
+synced by GOWA. The interface does not invent delivery/read receipts or typing
+indicators.
+
 ## WhatsApp Automation
 
 Open **Settings → WhatsApp Automation**. The server must have Basic Auth

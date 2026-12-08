@@ -157,6 +157,15 @@ export function MessageView({
       connectionPlaceholder<Awaited<ReturnType<typeof getChatMessages>>>(connectionId),
   })
 
+  // Keep the history page stationary, but still detect new arrivals on the head.
+  const latestHead = useQuery({
+    queryKey: ['chat-latest-head', deviceId, chat.jid, connectionId],
+    queryFn: trackedQueryFn(connectionId, () => getChatMessages(chat.jid, { limit: 1 }, deviceId)),
+    enabled: connectionId !== null && offset > 0,
+    refetchInterval: THREAD_POLL_MS,
+    refetchIntervalInBackground: false,
+  })
+
   const messages = useMemo(
     () => sortMessagesChronologically(query.data?.data ?? []),
     [query.data?.data],
@@ -166,6 +175,7 @@ export function MessageView({
     [messages],
   )
   const total = query.data?.pagination.total ?? 0
+  const newerCount = offset > 0 ? Math.max(0, (latestHead.data?.pagination.total ?? total) - total) : 0
   const responseChat = query.data?.chat_info
   const resolvedChat = responseChat?.jid === chat.jid ? responseChat : chat
 
@@ -224,7 +234,7 @@ export function MessageView({
       const payload = { ...common, file, caption: message || undefined }
       if (file.type.startsWith('image/')) return sendImage(payload)
       if (file.type.startsWith('video/')) return sendVideo(payload)
-      if (file.type.startsWith('audio/')) return sendAudio(payload)
+      if (file.type.startsWith('audio/') && !message) return sendAudio(payload)
       return sendFile(payload)
     },
     {
@@ -247,7 +257,11 @@ export function MessageView({
     return id === undefined ? undefined : (messagesById.get(id) ?? null)
   }
 
-  const historyMutation = useActionMutation(() => requestChatHistory(chat.jid, PAGE_SIZE), {
+  const historyMutation = useActionMutation(() => {
+    assertActiveConnection(connectionId)
+    if (useDeviceStore.getState().selectedDeviceId !== deviceId) throw new Error('Selected device changed')
+    return requestChatHistory(chat.jid, PAGE_SIZE)
+  }, {
     successMessage: 'Asked the phone for older messages; they appear once it answers',
     onSuccess: () => setHistoryPollUntil(Date.now() + HISTORY_POLL_WINDOW_MS),
   })
@@ -356,7 +370,7 @@ export function MessageView({
             </div>
           )}
         </ScrollArea>
-        {showJump && <Button type="button" className="gowa-jump-latest" size="icon" variant="outline" aria-label="Jump to latest messages" onClick={jumpToLatest}><ArrowDown className="size-4" /></Button>}
+        {(showJump || newerCount > 0) && <Button type="button" className="gowa-jump-latest" size="icon" variant="outline" aria-label={newerCount > 0 ? `${newerCount} new messages, jump to latest` : "Jump to latest messages"} title={newerCount > 0 ? `${newerCount} new messages` : "Jump to latest messages"} onClick={jumpToLatest}><ArrowDown className="size-4" /></Button>}
       </div>
 
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-1 border-t px-3 py-1.5 text-xs">
