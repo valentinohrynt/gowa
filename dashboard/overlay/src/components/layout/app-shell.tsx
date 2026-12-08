@@ -2,7 +2,9 @@ import { useState } from 'react'
 import {
   Braces,
   CalendarClock,
-  LayoutDashboard,
+  Smartphone,
+  PanelLeftClose,
+  PanelLeftOpen,
   Loader2,
   Menu,
   MessagesSquare,
@@ -27,14 +29,10 @@ import { cn } from '@/lib/utils'
 
 const navGroups = [
   {
-    label: 'Overview',
-    items: [{ to: '/', label: 'Devices', icon: LayoutDashboard }],
-  },
-  {
     label: 'Messaging',
     items: [
       { to: '/chats', label: 'Chats', icon: MessagesSquare },
-      { to: '/messaging', label: 'Messaging', icon: Send },
+      { to: '/messaging', label: 'Advanced send', icon: Send },
       { to: '/scheduled', label: 'Scheduled', icon: CalendarClock },
     ],
   },
@@ -48,6 +46,7 @@ const navGroups = [
   {
     label: 'System',
     items: [
+      { to: '/', label: 'Devices', icon: Smartphone },
       { to: '/misc', label: 'Channels & Calls', icon: Wrench },
       { to: '/settings', label: 'Settings', icon: Settings },
       { to: '/api-explorer', label: 'API Explorer', icon: Braces },
@@ -91,6 +90,8 @@ export function AppShell() {
   const baseUrl = useConnection((state) => state.baseUrl)
   const location = useLocation()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const activePage = navGroups.flatMap(group => group.items).find(item => item.to === location.pathname)
 
   if (status === 'booting') {
     return (
@@ -104,7 +105,7 @@ export function AppShell() {
   const chats = location.pathname === '/chats'
   return (
     <div className="gowa-desktop">
-      <div className="gowa-window" data-chat-mode={chats}>
+      <div className="gowa-window gowa-unified-shell" data-chat-mode={chats} data-expanded={expanded}>
         <aside className="gowa-sidebar">
           <div className="gowa-sidebar-header">
             <div className="gowa-window-dots" aria-hidden="true">
@@ -113,6 +114,7 @@ export function AppShell() {
               <span />
             </div>
             <Logo className="[&_img]:size-7" />
+            <Button type="button" variant="ghost" size="icon-sm" className="gowa-rail-toggle" aria-label={expanded ? "Collapse navigation" : "Expand navigation"} onClick={() => setExpanded(value => !value)}>{expanded ? <PanelLeftClose /> : <PanelLeftOpen />}</Button>
           </div>
           <ScrollArea className="min-h-0 flex-1 px-2.5 pb-3">
             <NavContent />
@@ -154,10 +156,11 @@ export function AppShell() {
               </Button>
               <Logo className="hidden sm:flex [&_img]:size-6 [&>span]:text-sm" />
             </div>
-            <div className="min-w-0">
+            <div className="gowa-toolbar-title">{activePage?.label ?? "Workspace"}</div>
+            <div className="ml-auto min-w-0">
               <DeviceSwitcher />
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <WsBadge />
               <ThemeToggle />
             </div>
@@ -166,7 +169,7 @@ export function AppShell() {
             {chats ? (
               <Outlet />
             ) : (
-              <div className="gowa-page">
+              <div className="gowa-page" data-page={location.pathname.slice(1) || "devices"}>
                 <Outlet />
               </div>
             )}

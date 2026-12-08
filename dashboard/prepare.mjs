@@ -48,7 +48,9 @@ function prepareSource(data) {
   writeFileSync(archive, data)
   mkdirSync(source)
   run('tar', ['-xf', archive, '--strip-components=1', '-C', source])
-  run('git', ['apply', path.join(dashboard, 'upstream.patch')], {
+  const normalizedPatch = path.join(stage, 'upstream.patch')
+  writeFileSync(normalizedPatch, readFileSync(path.join(dashboard, 'upstream.patch'), 'utf8').replace(/\r\n/g, '\n'))
+  run('git', ['apply', normalizedPatch], {
     cwd: source,
     env: { ...process.env, GIT_CEILING_DIRECTORIES: stage },
   })
