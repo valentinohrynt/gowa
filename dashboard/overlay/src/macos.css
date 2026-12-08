@@ -675,3 +675,11 @@ body {
 @keyframes gowa-record-wave { from { transform:scaleY(.25); } to { transform:scaleY(1); } }
 @media (max-width:520px) { .gowa-composer-line { gap:2px; } .gowa-schedule-button { display:none; } }
 @media (prefers-reduced-motion:reduce) { .gowa-record-dot,.gowa-record-wave i { animation:none; } }
+
+.gowa-home-loading { padding:32px; color:var(--muted-foreground); text-align:center; }
+.gowa-feature-picker { align-self:start; padding:12px; border-radius:20px; border:1px solid var(--glass-line); background:color-mix(in srgb,var(--card) 79%,transparent); box-shadow:inset 0 1px var(--glass-edge); }
+.gowa-feature-picker button { border-radius:11px; min-height:40px; }
+.gowa-feature-picker button[aria-pressed='true'] { background:var(--gowa-green-soft); color:var(--gowa-green); }
+.gowa-feature-content { padding-block:8px; }
+.gowa-profile-grid > :first-child { grid-column:1/-1; }
+.gowa-unified-shell[data-expanded='true'] .gowa-sidebar-header > div:not(.gowa-window-dots) > span { display:inline; }

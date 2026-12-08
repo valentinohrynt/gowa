@@ -46,7 +46,7 @@ const navGroups = [
   {
     label: 'System',
     items: [
-      { to: '/', label: 'Devices', icon: Smartphone },
+      { to: '/devices', label: 'Devices', icon: Smartphone },
       { to: '/misc', label: 'Channels & Calls', icon: Wrench },
       { to: '/settings', label: 'Settings', icon: Settings },
       { to: '/api-explorer', label: 'API Explorer', icon: Braces },

@@ -1,0 +1,105 @@
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
+import { AppShell } from '@/components/layout/app-shell'
+import { onWsEvent } from '@/lib/events'
+import { wsClient } from '@/lib/ws'
+import { useConnection } from '@/stores/connection'
+import { useDeviceStore } from '@/stores/device'
+import ApiExplorerPage from '@/pages/api-explorer'
+import { useDevices } from '@/hooks/use-devices'
+import AccountPage from '@/pages/account'
+import ChatsPage from '@/pages/chats'
+import ConnectPage from '@/pages/connect'
+import DashboardPage from '@/pages/dashboard'
+import GroupsPage from '@/pages/groups'
+import MessagingPage from '@/pages/messaging'
+import MiscPage from '@/pages/misc'
+import SettingsPage from '@/pages/settings'
+import ScheduledPage from '@/pages/scheduled'
+
+function useBootstrap() {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    void useConnection.getState().boot()
+  }, [])
+
+  useEffect(() => {
+    wsClient.sync()
+    const unsubscribeConnection = useConnection.subscribe(() => wsClient.sync())
+    const unsubscribeDevice = useDeviceStore.subscribe(() => wsClient.sync())
+    return () => {
+      unsubscribeConnection()
+      unsubscribeDevice()
+      wsClient.stop()
+    }
+  }, [])
+
+  useEffect(
+    () =>
+      onWsEvent((event) => {
+        switch (event.code) {
+          case 'LOGIN_SUCCESS':
+          case 'LIST_DEVICES':
+          case 'DEVICE_LOGGED_OUT':
+            void queryClient.invalidateQueries({ queryKey: ['devices'] })
+            break
+          case 'DEVICE_STREAM_REPLACED':
+          case 'DEVICE_TEMPORARY_BAN':
+          case 'DEVICE_REACHOUT_TIMELOCK': {
+            void queryClient.invalidateQueries({ queryKey: ['devices'] })
+            const deviceId = (event.result as { device_id?: string } | null)?.device_id
+            toast.warning(deviceId ? `${deviceId}: ${event.message}` : event.message)
+            break
+          }
+          case 'DEVICE_REMOVED': {
+            void queryClient.invalidateQueries({ queryKey: ['devices'] })
+            const removed = (event.result as { device_id?: string } | null)?.device_id
+            const { selectedDeviceId, selectDevice } = useDeviceStore.getState()
+            if (removed && removed === selectedDeviceId) selectDevice(null)
+            break
+          }
+          default:
+            break
+        }
+      }),
+    [queryClient],
+  )
+}
+
+function HomePage() {
+  const { data: devices, isLoading } = useDevices()
+  const selected = useDeviceStore(state => state.selectedDeviceId)
+  if (isLoading) return <div className="gowa-home-loading">Opening workspace…</div>
+  const device = devices?.find(item => item.id === selected) ?? devices?.[0]
+  return <Navigate to={device?.state === 'logged_in' ? '/chats' : '/devices'} replace />
+}
+
+function App() {
+  useBootstrap()
+
+  return (
+    <Routes>
+      <Route path="/connect" element={<ConnectPage />} />
+      <Route element={<AppShell />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/devices" element={<DashboardPage />} />
+        <Route path="/messaging" element={<MessagingPage />} />
+        <Route path="/scheduled" element={<ScheduledPage />} />
+        <Route path="/send" element={<Navigate to="/messaging" replace />} />
+        <Route path="/messages" element={<Navigate to="/messaging" replace />} />
+        <Route path="/groups" element={<GroupsPage />} />
+        <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/misc" element={<MiscPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/api-explorer" element={<ApiExplorerPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+export default App
