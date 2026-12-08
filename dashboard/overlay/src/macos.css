@@ -655,3 +655,23 @@ body {
 @media (max-width:520px) { .gowa-device-summary { gap:6px; } .gowa-device-summary > div { padding:9px; } }
 @media (prefers-reduced-motion:reduce) { .gowa-unified-shell,.gowa-page { animation:none; transition:none; } }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) { .gowa-unified-shell .gowa-sidebar,.gowa-unified-shell .gowa-toolbar,.gowa-page [data-slot='card'],.gowa-connect-card { background:var(--background); backdrop-filter:none; } }
+
+.gowa-media-preview { display:grid; gap:8px; border:1px solid var(--glass-line); padding:10px; border-radius:14px; background:var(--background); }
+.gowa-media-preview img,.gowa-media-preview video { max-height:180px; max-width:100%; object-fit:contain; justify-self:center; border-radius:10px; }
+.gowa-media-preview audio { max-width:100%; }
+.gowa-attach-menu { display:grid; gap:3px; width:222px; padding:7px; }
+.gowa-attach-menu button { display:flex; align-items:center; text-align:left; gap:12px; border-radius:10px; padding:10px; font-size:13px; }
+.gowa-attach-menu button:hover,.gowa-emoji-grid button:hover,.gowa-emoji-tabs button[aria-pressed='true'] { background:var(--gowa-green-soft); }
+.gowa-attach-menu svg { color:var(--gowa-green); }
+.gowa-emoji-popover { width:min(320px,calc(100vw - 24px)); padding:10px; }
+.gowa-emoji-tabs { display:flex; gap:4px; border-bottom:1px solid var(--glass-line); padding-bottom:8px; }
+.gowa-emoji-tabs button { flex:1; padding:7px; border-radius:9px; font-size:18px; }
+.gowa-emoji-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); max-height:240px; overflow:auto; gap:2px; }
+.gowa-emoji-grid button { font-size:23px; padding:5px 0; border-radius:8px; }
+.gowa-recording { display:flex; align-items:center; gap:10px; min-height:44px; padding:3px 9px; border-radius:16px; background:var(--muted); }
+.gowa-record-dot { width:9px; height:9px; border-radius:50%; background:#e05252; animation:gowa-shimmer .8s infinite alternate; }
+.gowa-record-wave { display:flex; flex:1; align-items:center; justify-content:center; gap:4px; }
+.gowa-record-wave i { width:3px; height:24px; background:var(--gowa-green); border-radius:4px; animation:gowa-record-wave .7s ease-in-out infinite alternate; }
+@keyframes gowa-record-wave { from { transform:scaleY(.25); } to { transform:scaleY(1); } }
+@media (max-width:520px) { .gowa-composer-line { gap:2px; } .gowa-schedule-button { display:none; } }
+@media (prefers-reduced-motion:reduce) { .gowa-record-dot,.gowa-record-wave i { animation:none; } }

@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ChevronLeft, History, Loader2, Paperclip, Reply, Search, Send, X } from 'lucide-react'
+import { ArrowDown, ChevronLeft, History, Loader2, Reply, Search, X } from 'lucide-react'
 import { getChatMessages, requestChatHistory, type ChatInfo, type MessageInfo } from '@/api/chat'
-import { sendText, sendImage, sendVideo, sendAudio, sendFile } from '@/api/send'
+import { sendText, sendImage, sendVideo, sendAudio, sendFile, sendSticker } from '@/api/send'
 import { assertActiveConnection } from '@/lib/connection-guard'
 import { useDeviceStore } from '@/stores/device'
 import { useWsStore } from '@/lib/ws'
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { toApiError } from '@/lib/api-error'
 import { ScheduleFields } from '@/features/send/schedule-fields'
 import { useScheduleDraft } from '@/features/send/use-schedule-draft'
+import { ComposerControls, AttachmentPreview, type Attachment } from '@/features/chat/composer-controls'
 
 const PAGE_SIZE = 30
 // The phone answers a history request later, through history sync. Poll for a
@@ -124,12 +125,12 @@ export function MessageView({
   const [mediaOnly, setMediaOnly] = useState(false)
   const [offset, setOffset] = useState(0)
   const [draft, setDraft] = useState('')
-  const [attachment, setAttachment] = useState<File | null>(null)
+  const [attachment, setAttachment] = useState<Attachment | null>(null)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [reply, setReply] = useState<MessageInfo | null>(null)
   const [showSearch, setShowSearch] = useState(false)
   const [showJump, setShowJump] = useState(false)
   const stickToBottom = useRef(true)
-  const inputFile = useRef<HTMLInputElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   const scrollAnchor = useRef<{ id: string; top: number } | null>(null)
   const [historyPollUntil, setHistoryPollUntil] = useState(0)
@@ -228,24 +229,26 @@ export function MessageView({
   }
 
   const sendMutation = useActionMutation(
-    ({ message, file, replyId }: { message: string; file: File | null; replyId?: string }) => {
+    ({ message, media, replyId }: { message: string; media: Attachment | null; replyId?: string }) => {
       assertActiveConnection(connectionId)
       if (useDeviceStore.getState().selectedDeviceId !== deviceId) throw new Error('Selected device changed')
       const common = { phone: chat.jid, reply_message_id: replyId, ...scheduleDraft }
-      if (!file) return sendText({ ...common, message })
-      const payload = { ...common, file, caption: message || undefined }
-      if (file.type.startsWith('image/')) return sendImage(payload)
-      if (file.type.startsWith('video/')) return sendVideo(payload)
-      if (file.type.startsWith('audio/') && !message) return sendAudio(payload)
+      if (!media) return sendText({ ...common, message })
+      const payload = { ...common, file: media.file, caption: message || undefined }
+      if (media.kind === 'image') return sendImage(payload)
+      if (media.kind === 'video') return sendVideo(payload)
+      if (media.kind === 'sticker') return sendSticker(payload)
+      if (media.kind === 'audio' || media.kind === 'voice') return sendAudio({ ...payload, ptt: media.kind === 'voice' })
       return sendFile(payload)
     },
     {
       successMessage: (r) => (r.schedule_id ? r.status : 'Message sent'),
       onSuccess: (result, sent) => {
         setDraft(current => current.trim() === sent.message ? '' : current)
-        setAttachment(current => current === sent.file ? null : current)
+        setAttachment(current => current === sent.media ? null : current)
         setReply(current => current?.id === sent.replyId ? null : current)
         resetSchedule()
+        setScheduleOpen(false)
         if (!result.schedule_id) jumpToLatest()
         void queryClient.invalidateQueries({ queryKey: ['chat-messages', deviceId, chat.jid] })
         void queryClient.invalidateQueries({ queryKey: ['chats', deviceId] })
@@ -270,7 +273,7 @@ export function MessageView({
 
   const onSend = (event: FormEvent) => {
     event.preventDefault()
-    if (!sendMutation.isPending && (draft.trim() || attachment)) sendMutation.mutate({ message: draft.trim(), file: attachment, replyId: reply?.id })
+    if (!sendMutation.isPending && (draft.trim() || attachment)) sendMutation.mutate({ message: attachment && ['voice', 'sticker', 'audio'].includes(attachment.kind) ? '' : draft.trim(), media: attachment, replyId: reply?.id })
   }
 
   return (
@@ -410,25 +413,10 @@ export function MessageView({
 
       {/* Inside the form so the schedule's native constraints gate Send. */}
       <form className="gowa-thread-composer flex flex-col gap-2" onSubmit={onSend}>
-        <ScheduleFields draft={scheduleDraft} patch={patchSchedule} />
+        {(scheduleOpen || scheduleDraft.scheduled_at) && <ScheduleFields draft={scheduleDraft} patch={patchSchedule} />}
         {reply && <div className="gowa-reply-draft"><div className="min-w-0 flex-1"><strong className="text-xs">{reply.is_from_me ? 'You' : senderDisplayName(reply)}</strong><p className="truncate text-xs">{previewText(reply)}</p></div><Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="size-4" /></Button></div>}
-        {attachment && <div className="gowa-reply-draft"><Paperclip className="size-4" /><span className="min-w-0 flex-1 truncate text-sm">{attachment.name}</span><Button type="button" variant="ghost" size="icon-sm" aria-label="Remove attachment" onClick={() => setAttachment(null)}><X className="size-4" /></Button></div>}
-        <div className="gowa-composer-line">
-          <input type="file" ref={inputFile} hidden onChange={event => { setAttachment(event.target.files?.[0] ?? null); event.target.value = '' }} />
-          <Button type="button" variant="ghost" size="icon" aria-label="Attach file" onClick={() => inputFile.current?.click()}><Paperclip className="size-5" /></Button>
-          <textarea ref={composer} className="gowa-composer-input" rows={1}
-            aria-label="Type a message" placeholder="Type a message" value={draft}
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
-          />
-          <Button type="submit" size="icon" className="gowa-send-button" aria-label="Send message" disabled={sendMutation.isPending || (!draft.trim() && !attachment)}>
-            {sendMutation.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Send className="size-4" />
-            )}
-          </Button>
-        </div>
+        {attachment && <AttachmentPreview attachment={attachment} onRemove={() => setAttachment(null)} disabled={sendMutation.isPending} />}
+        <ComposerControls draft={draft} setDraft={setDraft} attachment={attachment} setAttachment={setAttachment} input={composer} busy={sendMutation.isPending} scheduleOpen={scheduleOpen} toggleSchedule={() => setScheduleOpen(value => !value)} />
       </form>
     </div>
   )
