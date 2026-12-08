@@ -1,0 +1,36 @@
+name: Custom dashboard checks
+
+on:
+  push:
+    branches: [custom]
+    paths:
+      - 'dashboard/**'
+      - 'docs/openapi.yaml'
+      - '.github/workflows/custom-dashboard-ci.yml'
+  pull_request:
+    branches: [custom]
+    paths:
+      - 'dashboard/**'
+      - 'docs/openapi.yaml'
+      - '.github/workflows/custom-dashboard-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node dashboard/prepare.mjs
+      - run: npm ci
+        working-directory: dashboard/.upstream
+      - run: npm test
+        working-directory: dashboard/.upstream
+      - run: npm run build
+        working-directory: dashboard/.upstream
